@@ -11,7 +11,8 @@ object TestWebp {
         out.write("WEBP".toByteArray())
         out.write("VP8X".toByteArray())
         out.write(le32(10))
-        out.write(byteArrayOf(0x10, 0, 0))
+        // flags + 3 reserved bytes, then canvas size as two LE24 values.
+        out.write(byteArrayOf(0x10, 0, 0, 0))
         out.write(le24(width - 1))
         out.write(le24(height - 1))
         return out.toByteArray()

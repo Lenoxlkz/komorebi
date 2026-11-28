@@ -29,9 +29,10 @@ object WebpDimensions {
                 }
                 "VP8 " -> {
                     if (bytes.size < payload + 10) return null
-                    val isKeyFrame = bytes[payload + 3].toInt() == 0x9D &&
-                        bytes[payload + 4].toInt() == 0x01 &&
-                        bytes[payload + 5].toInt() == 0x2A
+                    // and 0xFF: Byte.toInt() sign-extends (0x9D.toByte() == -99).
+                    val isKeyFrame = (bytes[payload + 3].toInt() and 0xFF) == 0x9D &&
+                        (bytes[payload + 4].toInt() and 0xFF) == 0x01 &&
+                        (bytes[payload + 5].toInt() and 0xFF) == 0x2A
                     if (!isKeyFrame) return null
                     val width = le16(bytes, payload + 6) and 0x3FFF
                     val height = le16(bytes, payload + 8) and 0x3FFF
