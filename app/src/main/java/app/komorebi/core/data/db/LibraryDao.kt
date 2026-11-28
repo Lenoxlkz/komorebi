@@ -45,6 +45,10 @@ interface LibraryDao {
         sort: LibrarySort,
     ): Flow<List<ItemEntity>>
 
+    /** Canonical lookup for save/progress bookkeeping (§8.3 unique per plugin). */
+    @Query("SELECT * FROM items WHERE pluginId = :pluginId AND url = :url")
+    suspend fun getByUrl(pluginId: String, url: String): ItemEntity?
+
     /** "Continue" row on top of the grid (spec §9.3): last opened item. */
     @Query(
         """

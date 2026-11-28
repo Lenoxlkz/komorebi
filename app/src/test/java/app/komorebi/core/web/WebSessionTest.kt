@@ -301,6 +301,22 @@ class WebSessionTest {
     }
 
     @Test
+    fun pageHooksFireAndTrackLastUrl() {
+        var finishedUrl: String? = null
+        var title: String? = null
+        val session = session()
+        session.onPageFinished = { finishedUrl = it }
+        session.onTitleChanged = { title = it }
+
+        session.client.onPageFinished(session.webView, "https://sitiox.com/manga/a")
+        assertEquals("https://sitiox.com/manga/a", finishedUrl)
+        session.chromeClient.onReceivedTitle(session.webView, "Obra A")
+        assertEquals("Obra A", title)
+        session.chromeClient.onReceivedTitle(session.webView, null)
+        assertEquals("Obra A", title) // blank titles are ignored
+    }
+
+    @Test
     fun renderProcessGoneRecreatesSessionKeepingUrl() {
         val created = mutableListOf<WebView>()
         val reCreations = mutableListOf<WebSession>()

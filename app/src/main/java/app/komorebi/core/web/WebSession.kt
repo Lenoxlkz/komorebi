@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.JavaScriptReplyProxy
@@ -39,6 +40,13 @@ class WebSession(
 ) {
     /** Exposed for tests: simulate system callbacks directly. */
     internal val client = KomorebiWebClient()
+
+    /** Exposed for tests: fire title changes directly. */
+    internal val chromeClient = KomorebiChromeClient()
+
+    /** Page-state hooks for the session screen (§9.5/§9.4 fallback save). */
+    var onPageFinished: ((String) -> Unit)? = null
+    var onTitleChanged: ((String) -> Unit)? = null
 
     var webView: WebView
         private set
@@ -118,6 +126,7 @@ class WebSession(
         injectDocumentScript(web)
         registerBridge(web)
         web.webViewClient = client
+        web.webChromeClient = chromeClient
         return web
     }
 
@@ -189,7 +198,18 @@ class WebSession(
             }
         }
 
+        override fun onPageFinished(view: WebView, url: String) {
+            lastUrl = url
+            onPageFinished?.invoke(url)
+        }
+
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean =
             handleRenderProcessGone()
+    }
+
+    internal inner class KomorebiChromeClient : WebChromeClient() {
+        override fun onReceivedTitle(view: WebView, title: String?) {
+            if (!title.isNullOrBlank()) onTitleChanged?.invoke(title)
+        }
     }
 }

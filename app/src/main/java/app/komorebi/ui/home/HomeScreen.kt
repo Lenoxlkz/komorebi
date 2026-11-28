@@ -62,10 +62,10 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Library screen (spec §9.3, issue #9): "Continue" row, cover grid with
  * unread badges, filters/sort and quick edit — fully offline from Room.
- * `onOpenItem` opens the web session on the item's page (wired in #10).
+ * `onOpenItem` launches the item's web session (#10).
  */
 @Composable
-fun HomeScreen(modifier: Modifier = Modifier) {
+fun HomeScreen(onOpenItem: (ItemEntity) -> Unit = {}, modifier: Modifier = Modifier) {
     val viewModel: LibraryViewModel = viewModel(factory = LibraryViewModel.Factory)
     val items by viewModel.items.collectAsState()
     val continueItem by viewModel.continueItem.collectAsState()
@@ -86,7 +86,7 @@ fun HomeScreen(modifier: Modifier = Modifier) {
         onToggleCategory = viewModel::toggleCategory,
         onCreateCategory = viewModel::createCategory,
         onDeleteItem = viewModel::deleteItem,
-        onOpenItem = { /* #10: opens the web session on the item's page */ },
+        onOpenItem = onOpenItem,
         modifier = modifier,
     )
 }
