@@ -12,6 +12,14 @@ interface CategoryDao {
     @Insert
     suspend fun insert(category: CategoryEntity): Long
 
+    /** Order for a new category: append at the end (spec §9.3). */
+    @Query("SELECT COALESCE(MAX(sortOrder), -1) + 1 FROM categories")
+    suspend fun nextOrder(): Int
+
+    /** Categories assigned to an item, for the quick-edit sheet (spec §9.3). */
+    @Query("SELECT categoryId FROM item_category_cross_ref WHERE itemId = :itemId")
+    fun observeAssignedCategoryIds(itemId: Long): Flow<List<Long>>
+
     @Query("SELECT * FROM categories ORDER BY sortOrder ASC")
     fun observeAll(): Flow<List<CategoryEntity>>
 

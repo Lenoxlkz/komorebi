@@ -26,10 +26,10 @@ import app.komorebi.ui.updates.UpdatesScreen
 
 /** Bottom navigation destinations (spec §9.1). */
 private enum class Destination(val route: String, val label: String, val icon: ImageVector) {
-    Home("home", "Home", Icons.Filled.Home),
-    Updates("updates", "Updates", Icons.Filled.Notifications),
+    Home("home", "Inicio", Icons.Filled.Home),
+    Updates("updates", "Novedades", Icons.Filled.Notifications),
     Plugins("plugins", "Plugins", Icons.Filled.Build),
-    Settings("settings", "Settings", Icons.Filled.Settings),
+    Settings("settings", "Ajustes", Icons.Filled.Settings),
 }
 
 /**

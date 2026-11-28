@@ -5,6 +5,9 @@ import androidx.room.Insert
 import androidx.room.Query
 import kotlinx.coroutines.flow.Flow
 
+/** Grid badge projection (spec §9.3): unseen chapters per saved item. */
+data class UnreadChapterCount(val itemId: Long, val count: Int)
+
 /** Chapters/episodes of a saved item (spec §6). */
 @Dao
 interface ChapterDao {
@@ -16,6 +19,12 @@ interface ChapterDao {
 
     @Query("SELECT * FROM chapters WHERE itemId = :itemId ORDER BY number DESC")
     fun observeForItem(itemId: Long): Flow<List<ChapterEntity>>
+
+    /** Items without unseen chapters are simply absent from the result. */
+    @Query(
+        "SELECT itemId AS itemId, COUNT(*) AS count FROM chapters WHERE seen = 0 GROUP BY itemId",
+    )
+    fun observeUnreadCounts(): Flow<List<UnreadChapterCount>>
 
     @Query("SELECT COUNT(*) FROM chapters WHERE itemId = :itemId")
     suspend fun countForItem(itemId: Long): Int
