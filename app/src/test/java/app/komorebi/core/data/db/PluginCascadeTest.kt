@@ -62,7 +62,7 @@ class PluginCascadeTest {
             discoveredAt = discoveredAt,
         )
 
-    private fun installPlugin(id: String) {
+    private suspend fun installPlugin(id: String) {
         db.pluginDao().upsert(
             PluginEntity(
                 id = id,
