@@ -1,0 +1,45 @@
+name: Plugin compatibility report
+description: A site works in the browser but misbehaves through the app/plugin (login, checker, extraction…).
+labels: ["area/plugin"]
+body:
+  - type: input
+    id: site
+    attributes:
+      label: Site URL
+      description: The base URL of the site involved.
+    validations:
+      required: true
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin (id + version)
+      description: e.g. sitio-x v4. Write "no plugin" if it happens without one.
+  - type: dropdown
+    id: breaks
+    attributes:
+      label: What breaks?
+      options:
+        - Login / session
+        - Search
+        - Detail detection (Save FAB)
+        - Chapter list / update checker
+        - Reader extraction
+        - Video extraction
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: browser
+    attributes:
+      label: Does it work in the mobile browser?
+      options:
+        - "Yes"
+        - Partially
+        - "No"
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything else — selectors that changed, CAPTCHA walls, CDN quirks…

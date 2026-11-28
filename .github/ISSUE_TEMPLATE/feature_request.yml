@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose an improvement or a new capability.
+labels: ["type/feature"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing or annoying today? Link the spec section it touches, if any.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should happen instead? Keep it concrete.
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Related phase
+      options:
+        - "F0 — Usable reader"
+        - "F1 — Update checker"
+        - "F2 — Distribution"
+        - "F3 — Native + data"
+        - Not phase-specific
+  - type: textarea
+    id: degradation
+    attributes:
+      label: Degradation behavior
+      description: If this feature can break (site change, missing API…), how should it fall back? (spec §12)

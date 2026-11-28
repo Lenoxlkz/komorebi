@@ -1,0 +1,53 @@
+name: Bug report
+description: Something is broken in the app, a plugin or the build.
+labels: ["type/bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A clear description, including what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+      placeholder: |
+        1. Open …
+        2. Tap …
+        3. See error
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Where does it happen?
+      options:
+        - App UI (library/updates/plugins)
+        - Web session (embed)
+        - Native reader
+        - Native player
+        - Update checker
+        - Plugin install / repo
+        - App updater
+        - Build / CI
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device, Android version and WebView version
+      description: e.g. Pixel 8 / Android 15 / Android System WebView 154.x (Settings → Apps)
+    validations:
+      required: true
+  - type: input
+    id: plugin
+    attributes:
+      label: Plugin (id + version)
+      description: e.g. sitio-x v4. Write "n/a" if the bug is not plugin-related.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: Optional but very helpful.
