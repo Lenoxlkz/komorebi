@@ -5,7 +5,7 @@ package app.komorebi.core.web
  * token (it screams "embedded browser" to anti-bot systems).
  */
 object WebUa {
-    private val WV_TOKEN = Regex(""";\s*wv(?=\s*\))"")
+    private val WV_TOKEN = Regex(";\\s*wv(?=\\s*\\))")
 
     fun sanitize(ua: String): String = ua.replace(WV_TOKEN, "")
 
