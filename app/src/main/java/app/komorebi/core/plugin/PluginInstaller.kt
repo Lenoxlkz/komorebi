@@ -103,10 +103,12 @@ class PluginInstaller(private val context: Context, private val db: AppDatabase)
     }
 
     private fun readEntry(zipBytes: ByteArray, name: String): ByteArray? {
+        var sawAnyEntry = false
         try {
             ZipInputStream(ByteArrayInputStream(zipBytes)).use { zis ->
                 while (true) {
-                    val entry = zis.nextEntry ?: return null
+                    val entry = zis.nextEntry ?: break
+                    sawAnyEntry = true
                     if (entry.name == name) return zis.readBytes()
                 }
             }
@@ -116,6 +118,15 @@ class PluginInstaller(private val context: Context, private val db: AppDatabase)
                 "not a readable ZIP: ${e.message}",
             )
         }
+        // ZipInputStream treats non-ZIP bytes as "no entries" instead of failing;
+        // an empty stream is a corrupt artifact, not a plugin (§7.1).
+        if (!sawAnyEntry) {
+            throw PluginInstallException(
+                InstallRejectReason.BAD_ZIP,
+                "the data contains no ZIP entries",
+            )
+        }
+        return null
     }
 
     private fun extractAll(zipBytes: ByteArray, target: File) {
