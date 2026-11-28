@@ -166,7 +166,13 @@ class WebSession(
 
     private fun registerBridge(web: WebView) {
         if (!bridgeAvailable) return // §15.3: degraded; dispatcher detects no `app` object
-        runtime.addWebMessageListener(web, BRIDGE_NAME, matches) { _, message, sourceOrigin, _, reply ->
+        runtime.addWebMessageListener(web, BRIDGE_NAME, matches) {
+                _,
+                message,
+                sourceOrigin,
+                _,
+                reply,
+            ->
             replyProxy = reply
             val parsed = BridgeMessage.parse(message.data)
             if (parsed != null) onBridgeMessage?.invoke(parsed, sourceOrigin)

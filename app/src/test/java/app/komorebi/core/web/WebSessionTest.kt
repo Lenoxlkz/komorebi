@@ -201,7 +201,11 @@ class WebSessionTest {
     @Test
     fun bridgeRoutesValidMessagesAndDropsJunk() {
         val received = mutableListOf<Pair<BridgeMessage, Uri>>()
-        val session = session(onBridgeMessage = { msg, sourceOrigin -> received.add(msg to sourceOrigin) })
+        val session = session(onBridgeMessage = { msg, sourceOrigin ->
+            received.add(
+                msg to sourceOrigin,
+            )
+        })
         val listener = runtime.bridgeListener
         assertNotNull(listener)
         val origin = Uri.parse("https://sitiox.com")
@@ -274,13 +278,19 @@ class WebSessionTest {
             reply,
         )
 
-        val sent = session.postToWeb("extractPages", JSONObject().put("url", "https://sitiox.com/manga/a"))
+        val sent = session.postToWeb(
+            "extractPages",
+            JSONObject().put("url", "https://sitiox.com/manga/a"),
+        )
 
         assertTrue(sent)
         assertEquals(1, reply.sent.size)
         val envelope = JSONObject(reply.sent[0])
         assertEquals("extractPages", envelope.getString("type"))
-        assertEquals("https://sitiox.com/manga/a", envelope.getJSONObject("payload").getString("url"))
+        assertEquals(
+            "https://sitiox.com/manga/a",
+            envelope.getJSONObject("payload").getString("url"),
+        )
     }
 
     @Test

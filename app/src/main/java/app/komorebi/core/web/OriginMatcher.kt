@@ -7,8 +7,8 @@ import android.net.Uri
  * listener already enforces `matches` inside Chromium; this matcher
  * re-checks every message's sourceOrigin in the app before a handler runs.
  * Rule semantics follow the allowedOriginRules style: literal host,
- * `*.` prefix matches the apex domain and any subdomain, `/*` matches every
- * path, `*` matches everything.
+ * `*.` prefix matches the apex domain and any subdomain, and a trailing
+ * wildcard matches every path. A lone star rule matches everything.
  */
 object OriginMatcher {
 

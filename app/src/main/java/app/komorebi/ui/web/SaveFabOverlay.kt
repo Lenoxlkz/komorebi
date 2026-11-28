@@ -18,11 +18,7 @@ import androidx.compose.ui.unit.dp
  * fallback) is #10's job; this component only owns the visibility + tap.
  */
 @Composable
-fun SaveFabOverlay(
-    visible: Boolean,
-    onSave: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
+fun SaveFabOverlay(visible: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier) {
     if (!visible) return
     Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.BottomEnd) {
         FloatingActionButton(

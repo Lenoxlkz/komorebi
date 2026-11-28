@@ -41,7 +41,10 @@ class BridgeDispatcherTest {
     @Test
     fun routesDetailDetectedToCallback() {
         val handled = dispatcher.onMessage(
-            message("detailDetected", """{"url":"https://sitiox.com/manga/a","title":"A","cover":"c.jpg","type":"manga"}"""),
+            message(
+                "detailDetected",
+                """{"url":"https://sitiox.com/manga/a","title":"A","cover":"c.jpg","type":"manga"}""",
+            ),
             origin,
         )
 
@@ -57,11 +60,17 @@ class BridgeDispatcherTest {
     @Test
     fun routesProgressWithAndWithoutVideoPosition() {
         dispatcher.onMessage(
-            message("progress", """{"url":"https://sitiox.com/cap-1","position":12.5,"duration":92.0}"""),
+            message(
+                "progress",
+                """{"url":"https://sitiox.com/cap-1","position":12.5,"duration":92.0}""",
+            ),
             origin,
         )
         dispatcher.onMessage(
-            message("progress", """{"url":"https://sitiox.com/cap-2","position":null,"duration":null}"""),
+            message(
+                "progress",
+                """{"url":"https://sitiox.com/cap-2","position":null,"duration":null}""",
+            ),
             origin,
         )
 

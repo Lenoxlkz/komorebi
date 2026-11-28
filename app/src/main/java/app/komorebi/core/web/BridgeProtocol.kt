@@ -38,8 +38,4 @@ data class DetailPayload(
  * progress payload (§8.3/§6): position/duration are null for manga
  * page-opens (chapter URL pattern) and seconds for anime `timeupdate`.
  */
-data class ProgressPayload(
-    val url: String,
-    val position: Double?,
-    val duration: Double?,
-)
+data class ProgressPayload(val url: String, val position: Double?, val duration: Double?)

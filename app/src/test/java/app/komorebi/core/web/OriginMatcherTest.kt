@@ -45,8 +45,12 @@ class OriginMatcherTest {
 
     @Test
     fun bareHostRuleMatchesOnlyRootlessForms() {
-        assertTrue(OriginMatcher.matches(setOf("https://sitiox.com"), Uri.parse("https://sitiox.com")))
-        assertFalse(OriginMatcher.matches(setOf("https://sitiox.com"), Uri.parse("https://sitiox.com/x")))
+        assertTrue(
+            OriginMatcher.matches(setOf("https://sitiox.com"), Uri.parse("https://sitiox.com")),
+        )
+        assertFalse(
+            OriginMatcher.matches(setOf("https://sitiox.com"), Uri.parse("https://sitiox.com/x")),
+        )
     }
 
     @Test
