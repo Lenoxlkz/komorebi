@@ -15,7 +15,7 @@ class WebpDimensionsTest {
 
     @Test
     fun readsVp8Lossy() {
-        val payload = byteArrayOf(0, 0, 0, 0x9D, 0x01, 0x2A) +
+        val payload = byteArrayOf(0, 0, 0, 0x9D.toByte(), 0x01, 0x2A) +
             TestWebp.le16(640) + TestWebp.le16(480)
         val bytes = "RIFF".toByteArray() + TestWebp.le32(4 + 8 + payload.size) +
             "WEBP".toByteArray() + "VP8 ".toByteArray() + TestWebp.le32(payload.size) + payload
