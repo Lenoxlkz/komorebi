@@ -119,21 +119,22 @@ class WebSession(
             if (metadata != null &&
                 (!metadata.isMobile || metadata.platform != "Android")
             ) {
-                runtime.setUserAgentMetadata(
-                    web.settings,
-                    UserAgentMetadata.Builder()
-                        .setBrandVersionList(metadata.brandVersionList)
-                        .setBitness(metadata.bitness)
-                        .setMobile(true)
-                        .setPlatform("Android")
-                        .setPlatformVersion(metadata.platformVersion)
-                        .setFullVersion(metadata.fullVersion)
-                        .setArchitecture(metadata.architecture)
-                        .setModel(metadata.model)
-                        .setWow64(metadata.isWow64)
-                        .setFormFactors(metadata.formFactors)
-                        .build(),
-                )
+                val builder = UserAgentMetadata.Builder()
+                    .setBrandVersionList(metadata.brandVersionList)
+                    .setBitness(metadata.bitness)
+                    .setMobile(true)
+                    .setPlatform("Android")
+                    .setPlatformVersion(metadata.platformVersion)
+                    .setFullVersion(metadata.fullVersion)
+                    .setArchitecture(metadata.architecture)
+                    .setModel(metadata.model)
+                    .setWow64(metadata.isWow64)
+                // setFormFactors validates its feature even for an empty list
+                // and would throw on old WebView — only set when present.
+                if (metadata.formFactors.isNotEmpty()) {
+                    builder.setFormFactors(metadata.formFactors)
+                }
+                runtime.setUserAgentMetadata(web.settings, builder.build())
             }
         }
     }

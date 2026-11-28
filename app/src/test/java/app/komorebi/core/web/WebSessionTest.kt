@@ -69,8 +69,14 @@ class WebSessionTest {
         session(pluginId = "plugin-a", profiles = profiles)
         session(pluginId = "plugin-b", profiles = profiles)
 
-        assertEquals(listOf("plugin-a", "plugin-b"), runtime.setProfileCalls.map { it.second })
-        assertEquals(listOf("plugin_a", "plugin_b"), runtime.createdProfiles)
+        assertEquals(
+            listOf("plugin-a", "plugin-b").map { profiles.profileName(it) },
+            runtime.setProfileCalls.map { it.second },
+        )
+        assertEquals(
+            listOf("plugin-a", "plugin-b").map { profiles.profileName(it) },
+            runtime.createdProfiles,
+        )
     }
 
     @Test
