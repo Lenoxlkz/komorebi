@@ -7,7 +7,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performLongClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.komorebi.core.data.db.ItemEntity
 import app.komorebi.core.data.db.ItemStatus
@@ -144,7 +144,7 @@ class HomeContentTest {
             onSetStatus = { _, _ -> statusChanges++ },
         )
 
-        compose.onNodeWithText("bravo").performLongClick()
+        compose.onNodeWithText("bravo").performTouchInput { longClick() }
         compose.onNodeWithText("Favorito").assertIsDisplayed()
 
         compose.onNodeWithText("En curso").performClick()
