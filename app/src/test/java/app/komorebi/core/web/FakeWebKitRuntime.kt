@@ -4,11 +4,13 @@ import android.net.Uri
 import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
+import androidx.webkit.JavaScriptExecutionException
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.ScriptHandler
 import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewFeature
+import androidx.webkit.WebViewOutcomeReceiver
 
 /** Reply proxy double that records what the app sends back to the page. */
 class RecordingReplyProxy : JavaScriptReplyProxy {
@@ -20,6 +22,12 @@ class RecordingReplyProxy : JavaScriptReplyProxy {
 
     override fun postMessage(arrayBuffer: ByteArray) {
         sent.add("(arrayBuffer ${arrayBuffer.size}B)")
+    }
+
+    override fun executeJavaScript(
+        script: String,
+        callback: WebViewOutcomeReceiver<String, JavaScriptExecutionException>?,
+    ) = Unit
     }
 }
 
