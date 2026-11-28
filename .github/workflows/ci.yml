@@ -1,0 +1,50 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (AGP default)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Build (ktlint + release, R8 full mode)
+        run: ./gradlew ktlintCheck assembleRelease --stacktrace
+
+      - name: APK size report vs 30 MB budget (spec §2)
+        run: |
+          APK=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          BYTES=$(stat -c%s "$APK")
+          MB=$(awk "BEGIN{printf \"%.2f\", $BYTES/1048576}")
+          LIMIT=31457280
+          STATUS=$([ "$BYTES" -le "$LIMIT" ] && echo "within budget" || echo "OVER BUDGET")
+          {
+            echo "## APK size (release, R8 full mode)"
+            echo ""
+            echo "| APK | Size | Hard ceiling | Status |"
+            echo "|---|---|---|---|"
+            echo "| \`$(basename "$APK")\` | ${MB} MB | 30 MB | $STATUS |"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$BYTES" -gt "$LIMIT" ]; then
+            echo "::error::APK size ${MB} MB exceeds the 30 MB budget (spec §2)"
+            exit 1
+          fi
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-release
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error

@@ -1,10 +1,10 @@
 # Roadmap — F0 → F3
 
-Work is organized in four phases, each managed as a GitHub **milestone**. Every issue is labeled with its phase (`phase/f0`…`phase/f3`). Current status: **F0 not started** (bootstrap issues open).
+Work is organized in four phases, each managed as a GitHub **milestone**. Every issue is labeled with its phase (`phase/f0`…`phase/f3`). Current status: **F0 in progress** (Compose shell landed; web session and save flow next).
 
 | Phase | Milestone | Status |
 |---|---|---|
-| F0 — Usable reader | [F0 — Usable reader](https://github.com/Lenoxlkz/komorebi/milestone/1) | Pending |
+| F0 — Usable reader | [F0 — Usable reader](https://github.com/Lenoxlkz/komorebi/milestone/1) | In progress |
 | F1 — Update checker | [F1 — Update checker](https://github.com/Lenoxlkz/komorebi/milestone/2) | Pending |
 | F2 — Distribution | [F2 — Distribution](https://github.com/Lenoxlkz/komorebi/milestone/3) | Pending |
 | F3 — Native + data | [F3 — Native + data](https://github.com/Lenoxlkz/komorebi/milestone/4) | Pending |

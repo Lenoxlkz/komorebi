@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Provisional launcher: light beam through a leaf (komorebi). Vector-only
+     adaptive icon; minSdk 26 makes PNG densities unnecessary. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#9CCC9F"
+        android:pathData="M54,34 C65,36 72,46 70,57 C68,69 58,75 49,73 C39,71 33,61 36,51 C39,41 45,36 54,34 Z" />
+    <path
+        android:fillAlpha="0.85"
+        android:fillColor="#FFFFFF"
+        android:pathData="M57,20 L69,24 L49,86 L37,82 Z" />
+</vector>

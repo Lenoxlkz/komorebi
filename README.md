@@ -2,7 +2,7 @@
 
 **A lightweight manga & anime reader for Android.** Native, reader-first UI — the app opens straight into your local library — backed by an invisible system WebView engine and tiny declarative plugins (KB-sized ZIPs, never APKs).
 
-> 🚧 **Status: design phase.** The full product specification lives in [docs/SPECIFICATION.md](docs/SPECIFICATION.md); development has not started yet. Work is organized in milestones F0–F3 (see the [Roadmap](docs/ROADMAP.md) and the pinned tracker issue).
+> 🚧 **Status: F0 in progress.** The Compose shell is in (`main`: single-Activity, bottom nav per §9.1, R8 release builds verified by CI); the web session and the save flow come next. Work is organized in milestones F0–F3 (see the [Roadmap](docs/ROADMAP.md) and the pinned tracker issue).
 
 ## Highlights
 
