@@ -264,6 +264,8 @@ class WebSessionTest {
             first,
             object : RenderProcessGoneDetail() {
                 override fun didCrash(): Boolean = true
+
+                override fun rendererPriorityAtExit(): Int = 0
             },
         )
 
