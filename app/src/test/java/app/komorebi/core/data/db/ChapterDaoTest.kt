@@ -35,6 +35,26 @@ class ChapterDaoTest {
         db.close()
     }
 
+    private fun insertItem(id: Long) {
+        db.libraryDao().insert(
+            ItemEntity(
+                id = id,
+                pluginId = "sitio-x",
+                url = "https://site/item-$id",
+                type = ItemType.MANGA,
+                title = "item $id",
+                coverUrl = null,
+                favorite = false,
+                status = ItemStatus.NONE,
+                lastUrl = null,
+                lastPosition = null,
+                totalPages = null,
+                addedAt = 0L,
+                lastReadAt = null,
+            ),
+        )
+    }
+
     private fun chapter(itemId: Long, id: Long = 0, seen: Boolean = false) = ChapterEntity(
         id = id,
         itemId = itemId,
@@ -47,6 +67,8 @@ class ChapterDaoTest {
 
     @Test
     fun countsUnseenChaptersPerItem() = runTest {
+        insertItem(1)
+        insertItem(2)
         dao.insertAll(
             listOf(
                 chapter(1, seen = false),
@@ -64,6 +86,7 @@ class ChapterDaoTest {
 
     @Test
     fun fullySeenItemsAreAbsent() = runTest {
+        insertItem(1)
         dao.insertAll(listOf(chapter(1, seen = true), chapter(1, seen = true)))
 
         assertEquals(0, dao.observeUnreadCounts().first().size)

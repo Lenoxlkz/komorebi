@@ -35,6 +35,7 @@ class HomeContentTest {
         favorite: Boolean = false,
         status: ItemStatus = ItemStatus.NONE,
     ) = ItemEntity(
+        id = id,
         pluginId = "sitio-x",
         url = "https://site/$title",
         type = ItemType.MANGA,

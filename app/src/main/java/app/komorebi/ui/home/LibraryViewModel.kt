@@ -55,15 +55,7 @@ class LibraryViewModel(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val items: StateFlow<List<LibraryItemUiModel>> = filters
-        .flatMapLatest { f ->
-            combine(
-                libraryDao.observeLibrary(f.type, f.pluginId, f.status, f.favorite, f.sort),
-                chapterDao.observeUnreadCounts(),
-            ) { list, unread ->
-                val counts = unread.associate { it.itemId to it.count }
-                list.map { LibraryItemUiModel(it, counts[it.id] ?: 0) }
-            }
-        }
+        .flatMapLatest { libraryItems(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     val continueItem: StateFlow<ItemEntity?> = libraryDao.observeContinue()
@@ -74,6 +66,19 @@ class LibraryViewModel(
 
     val plugins: StateFlow<List<PluginEntity>> = pluginDao.observeAll()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private fun libraryItems(f: LibraryFilters): Flow<List<LibraryItemUiModel>> = combine(
+        libraryDao.observeLibrary(f.type, f.pluginId, f.status, f.favorite, f.sort),
+        chapterDao.observeUnreadCounts(),
+    ) { list, unread ->
+        val counts = unread.associate { it.itemId to it.count }
+        list.map { LibraryItemUiModel(it, counts[it.id] ?: 0) }
+    }
+
+    /** Cold flows for deterministic tests (stateIn hides the first emission). */
+    internal fun itemsFlow(f: LibraryFilters): Flow<List<LibraryItemUiModel>> = libraryItems(f)
+
+    internal fun continueFlow(): Flow<ItemEntity?> = libraryDao.observeContinue()
 
     fun assignedCategoryIds(itemId: Long): Flow<List<Long>> =
         categoryDao.observeAssignedCategoryIds(itemId)

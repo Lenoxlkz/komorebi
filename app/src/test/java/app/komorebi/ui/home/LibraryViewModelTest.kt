@@ -92,7 +92,7 @@ class LibraryViewModelTest {
             ),
         )
 
-        val models = vm.items.first()
+        val models = vm.items.first { it.isNotEmpty() }
 
         assertEquals(1, models.size)
         assertEquals(2, models[0].unread)
@@ -103,11 +103,18 @@ class LibraryViewModelTest {
         db.libraryDao().insert(item("manga", favorite = true))
         db.libraryDao().insert(item("anime", type = ItemType.ANIME))
 
-        vm.filters.value = LibraryFilters(type = ItemType.MANGA)
-        assertEquals(listOf("manga"), vm.items.first().map { it.item.title })
-
-        vm.filters.value = LibraryFilters(favorite = true)
-        assertEquals(listOf("manga"), vm.items.first().map { it.item.title })
+        assertEquals(
+            listOf("manga"),
+            vm.itemsFlow(LibraryFilters(type = ItemType.MANGA)).first().map { it.item.title },
+        )
+        assertEquals(
+            listOf("manga"),
+            vm.itemsFlow(LibraryFilters(favorite = true)).first().map { it.item.title },
+        )
+        assertEquals(
+            listOf("manga", "anime"),
+            vm.itemsFlow(LibraryFilters()).first().map { it.item.title },
+        )
     }
 
     @Test
@@ -116,21 +123,24 @@ class LibraryViewModelTest {
         db.libraryDao().insert(item("bravo", addedAt = 300L))
         db.libraryDao().insert(item("Charlie", addedAt = 200L))
 
-        vm.filters.value = LibraryFilters(sort = LibrarySort.TITLE)
-        assertEquals(listOf("Alpha", "bravo", "Charlie"), vm.items.first().map { it.item.title })
-
-        vm.filters.value = LibraryFilters(sort = LibrarySort.NEWEST)
-        assertEquals(listOf("bravo", "Charlie", "Alpha"), vm.items.first().map { it.item.title })
+        assertEquals(
+            listOf("Alpha", "bravo", "Charlie"),
+            vm.itemsFlow(LibraryFilters(sort = LibrarySort.TITLE)).first().map { it.item.title },
+        )
+        assertEquals(
+            listOf("bravo", "Charlie", "Alpha"),
+            vm.itemsFlow(LibraryFilters(sort = LibrarySort.NEWEST)).first().map { it.item.title },
+        )
     }
 
     @Test
     fun continueIsMostRecentReadOrNull() = runTest(dispatcher) {
-        assertNull(vm.continueItem.first())
+        assertNull(vm.continueFlow().first())
 
         db.libraryDao().insert(item("old", lastReadAt = 100L))
         db.libraryDao().insert(item("recent", lastReadAt = 800L))
 
-        assertEquals("recent", vm.continueItem.first()?.title)
+        assertEquals("recent", vm.continueFlow().first()?.title)
     }
 
     @Test
