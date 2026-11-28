@@ -35,7 +35,7 @@ class ChapterDaoTest {
         db.close()
     }
 
-    private fun insertItem(id: Long) {
+    private suspend fun insertItem(id: Long) {
         db.libraryDao().insert(
             ItemEntity(
                 id = id,
