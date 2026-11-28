@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebViewFeature
 
 /** Name of the JS object injected by addWebMessageListener (§8.1/§8.3). */
