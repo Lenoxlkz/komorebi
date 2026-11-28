@@ -2,11 +2,14 @@ package app.komorebi.core.web
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.net.Uri
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebViewFeature
+import org.json.JSONObject
 
 /** Name of the JS object injected by addWebMessageListener (§8.1/§8.3). */
 const val BRIDGE_NAME = "app"
@@ -31,7 +34,7 @@ class WebSession(
     private val runtime: WebKitRuntime = AndroidWebKitRuntime(),
     private val profiles: PluginProfiles = PluginProfiles(runtime),
     private val webViewFactory: (Context) -> WebView = { WebView(it) },
-    private val onBridgeMessage: ((BridgeMessage) -> Unit)? = null,
+    private val onBridgeMessage: ((BridgeMessage, Uri) -> Unit)? = null,
     private val onRecreated: ((WebSession) -> Unit)? = null,
 ) {
     /** Exposed for tests: simulate system callbacks directly. */
@@ -41,6 +44,9 @@ class WebSession(
         private set
     private var lastUrl: String? = null
     private var destroyed = false
+
+    /** Captured per message: the channel for app→web replies (§8.3). */
+    private var replyProxy: JavaScriptReplyProxy? = null
 
     private val documentStartSupported = runtime.isSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
 
@@ -58,6 +64,19 @@ class WebSession(
         check(!destroyed) { "session for $pluginId is destroyed" }
         lastUrl = url
         webView.loadUrl(url)
+    }
+
+    /**
+     * §8.3 app→web: post a `{type, payload}` envelope to the page that last
+     * spoke. False when the bridge is unavailable (degradation) or no page
+     * message has been received yet. `extractPages`/`extractVideo` (Level 2,
+     * F3) will ride on this.
+     */
+    fun postToWeb(type: String, payload: JSONObject): Boolean {
+        if (!bridgeAvailable) return false
+        val proxy = replyProxy ?: return false
+        proxy.postMessage(BridgeProtocol.envelope(type, payload))
+        return true
     }
 
     /** §8.2: flush persistent cookies when the session pauses or ends. */
@@ -147,9 +166,10 @@ class WebSession(
 
     private fun registerBridge(web: WebView) {
         if (!bridgeAvailable) return // §15.3: degraded; dispatcher detects no `app` object
-        runtime.addWebMessageListener(web, BRIDGE_NAME, matches) { _, message, _, _, _ ->
+        runtime.addWebMessageListener(web, BRIDGE_NAME, matches) { _, message, sourceOrigin, _, reply ->
+            replyProxy = reply
             val parsed = BridgeMessage.parse(message.data)
-            if (parsed != null) onBridgeMessage?.invoke(parsed)
+            if (parsed != null) onBridgeMessage?.invoke(parsed, sourceOrigin)
         }
     }
 

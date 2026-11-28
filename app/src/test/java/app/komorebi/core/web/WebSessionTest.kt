@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebViewFeature
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
@@ -199,8 +200,8 @@ class WebSessionTest {
 
     @Test
     fun bridgeRoutesValidMessagesAndDropsJunk() {
-        val received = mutableListOf<BridgeMessage>()
-        val session = session(onBridgeMessage = { received.add(it) })
+        val received = mutableListOf<Pair<BridgeMessage, Uri>>()
+        val session = session(onBridgeMessage = { msg, sourceOrigin -> received.add(msg to sourceOrigin) })
         val listener = runtime.bridgeListener
         assertNotNull(listener)
         val origin = Uri.parse("https://sitiox.com")
@@ -216,8 +217,9 @@ class WebSessionTest {
             reply,
         )
         assertEquals(1, received.size)
-        assertEquals("detailDetected", received[0].type)
-        assertEquals("https://sitiox.com/manga/a", received[0].payload.optString("url"))
+        assertEquals("detailDetected", received[0].first.type)
+        assertEquals("https://sitiox.com/manga/a", received[0].first.payload.optString("url"))
+        assertEquals(origin, received[0].second)
 
         listener.invoke(session.webView, WebMessageCompat("not json"), origin, true, reply)
         listener.invoke(
@@ -239,8 +241,9 @@ class WebSessionTest {
             reply,
         )
         assertEquals(2, received.size)
-        assertEquals("progress", received[1].type)
-        assertEquals(0, received[1].payload.length())
+        assertEquals("progress", received[1].first.type)
+        assertEquals(0, received[1].first.payload.length())
+        assertEquals(origin, received[1].second)
     }
 
     @Test
@@ -252,6 +255,39 @@ class WebSessionTest {
         assertFalse(session.bridgeAvailable)
         assertEquals(0, degraded.bridgeCalls.size)
         session.load("https://sitiox.com/list") // session still usable
+
+        // app→web is also degraded, not crashing (§15.3).
+        assertFalse(session.postToWeb("extractPages", JSONObject()))
+    }
+
+    @Test
+    fun postToWebSendsEnvelopeViaLastReplyProxy() {
+        val session = session()
+        val reply = RecordingReplyProxy()
+        val listener = runtime.bridgeListener
+        assertNotNull(listener)
+        listener!!.invoke(
+            session.webView,
+            WebMessageCompat("""{"type":"progress"}"""),
+            Uri.parse("https://sitiox.com"),
+            true,
+            reply,
+        )
+
+        val sent = session.postToWeb("extractPages", JSONObject().put("url", "https://sitiox.com/manga/a"))
+
+        assertTrue(sent)
+        assertEquals(1, reply.sent.size)
+        val envelope = JSONObject(reply.sent[0])
+        assertEquals("extractPages", envelope.getString("type"))
+        assertEquals("https://sitiox.com/manga/a", envelope.getJSONObject("payload").getString("url"))
+    }
+
+    @Test
+    fun postToWebFailsBeforeAnyPageMessage() {
+        val session = session()
+
+        assertFalse(session.postToWeb("extractVideo", JSONObject()))
     }
 
     @Test
