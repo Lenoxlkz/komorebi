@@ -123,22 +123,22 @@ class WebSessionTest {
 
     @Test
     fun uaMetadataEnforcedConsistentWithUa() {
-        runtime.storedUaMetadata = UserAgentMetadata().apply {
-            isMobile = false
-            platform = UserAgentMetadata.Platform.WINDOWS
-        }
+        runtime.storedUaMetadata = UserAgentMetadata.Builder()
+            .setMobile(false)
+            .setPlatform("Windows")
+            .build()
         session()
 
         assertEquals(1, runtime.uaMetadataSetCalls.size)
         assertTrue(runtime.uaMetadataSetCalls[0].isMobile)
-        assertEquals(UserAgentMetadata.Platform.ANDROID, runtime.uaMetadataSetCalls[0].platform)
+        assertEquals("Android", runtime.uaMetadataSetCalls[0].platform)
 
         // Already consistent → no rewrite.
         val consistent = FakeWebKitRuntime()
-        consistent.storedUaMetadata = UserAgentMetadata().apply {
-            isMobile = true
-            platform = UserAgentMetadata.Platform.ANDROID
-        }
+        consistent.storedUaMetadata = UserAgentMetadata.Builder()
+            .setMobile(true)
+            .setPlatform("Android")
+            .build()
         session(runtime = consistent)
         assertEquals(0, consistent.uaMetadataSetCalls.size)
     }

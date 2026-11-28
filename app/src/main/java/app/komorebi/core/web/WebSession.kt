@@ -111,17 +111,29 @@ class WebSession(
         if (runtime.isSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             runtime.setAlgorithmicDarkeningAllowed(web.settings, true)
         }
-        // §8.2: client hints stay consistent with the sanitized UA — the real
-        // metadata already describes the same device/Chrome; only make sure
-        // mobile/platform are what the UA claims.
+        // §8.2: client hints stay consistent with the sanitized UA — rebuild
+        // the metadata (immutable class) keeping every field, forcing the
+        // mobile/Android bits the UA claims.
         if (runtime.isSupported(WebViewFeature.USER_AGENT_METADATA)) {
             val metadata = runtime.getUserAgentMetadata(web.settings)
             if (metadata != null &&
-                (!metadata.isMobile || metadata.platform != UserAgentMetadata.Platform.ANDROID)
+                (!metadata.isMobile || metadata.platform != "Android")
             ) {
-                metadata.isMobile = true
-                metadata.platform = UserAgentMetadata.Platform.ANDROID
-                runtime.setUserAgentMetadata(web.settings, metadata)
+                runtime.setUserAgentMetadata(
+                    web.settings,
+                    UserAgentMetadata.Builder()
+                        .setBrandVersionList(metadata.brandVersionList)
+                        .setBitness(metadata.bitness)
+                        .setMobile(true)
+                        .setPlatform("Android")
+                        .setPlatformVersion(metadata.platformVersion)
+                        .setFullVersion(metadata.fullVersion)
+                        .setArchitecture(metadata.architecture)
+                        .setModel(metadata.model)
+                        .setWow64(metadata.isWow64)
+                        .setFormFactors(metadata.formFactors)
+                        .build(),
+                )
             }
         }
     }
