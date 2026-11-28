@@ -49,7 +49,7 @@ class WebSessionTest {
         runtime: WebKitRuntime = this.runtime,
         profiles: PluginProfiles = PluginProfiles(runtime),
         webViewFactory: ((Context) -> WebView)? = null,
-        onBridgeMessage: ((BridgeMessage) -> Unit)? = null,
+        onBridgeMessage: ((BridgeMessage, Uri) -> Unit)? = null,
         onRecreated: ((WebSession) -> Unit)? = null,
     ): WebSession = WebSession(
         context = context,
