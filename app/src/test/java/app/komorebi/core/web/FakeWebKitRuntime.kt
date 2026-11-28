@@ -28,7 +28,6 @@ class RecordingReplyProxy : JavaScriptReplyProxy {
         script: String,
         callback: WebViewOutcomeReceiver<String, JavaScriptExecutionException>?,
     ) = Unit
-    }
 }
 
 /**
