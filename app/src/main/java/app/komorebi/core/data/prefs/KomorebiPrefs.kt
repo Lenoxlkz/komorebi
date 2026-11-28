@@ -104,4 +104,6 @@ class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
 }
 
 /** Single preferences file for the whole app (spec §6). */
-private val Context.komorebiDataStore: DataStore<Preferences> by preferencesDataStore(name = "komorebi_prefs")
+private val Context.komorebiDataStore: DataStore<Preferences> by preferencesDataStore(
+    name = "komorebi_prefs",
+)

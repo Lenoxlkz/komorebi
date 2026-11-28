@@ -1,8 +1,6 @@
 package app.komorebi.core.data.prefs
 
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
-import java.nio.file.Files
-import java.nio.file.Path
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -16,6 +14,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import java.nio.file.Files
+import java.nio.file.Path
 
 /** Defaults and write/read round trip for the §6 preference keys. */
 class KomorebiPrefsTest {
@@ -36,7 +36,9 @@ class KomorebiPrefsTest {
     }
 
     private fun newPrefs(): KomorebiPrefs = KomorebiPrefs(
-        PreferenceDataStoreFactory.create(scope = scope) { dir.resolve("test.preferences_pb").toFile() },
+        PreferenceDataStoreFactory.create(scope = scope) {
+            dir.resolve("test.preferences_pb").toFile()
+        },
     )
 
     @Test

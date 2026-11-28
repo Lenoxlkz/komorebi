@@ -3,7 +3,6 @@ package app.komorebi.core.data.db
 import android.content.Context
 import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -53,14 +52,15 @@ class PluginCascadeTest {
         lastReadAt = null,
     )
 
-    private fun chapter(itemId: Long, url: String, number: Float, discoveredAt: Long) = ChapterEntity(
-        itemId = itemId,
-        url = url,
-        number = number,
-        title = null,
-        seen = false,
-        discoveredAt = discoveredAt,
-    )
+    private fun chapter(itemId: Long, url: String, number: Float, discoveredAt: Long) =
+        ChapterEntity(
+            itemId = itemId,
+            url = url,
+            number = number,
+            title = null,
+            seen = false,
+            discoveredAt = discoveredAt,
+        )
 
     private fun installPlugin(id: String) {
         db.pluginDao().upsert(
@@ -93,12 +93,29 @@ class PluginCascadeTest {
             ),
         )
         db.updateEventDao().insert(
-            UpdateEventEntity(itemId = itemId, chapterId = chapterIds[0], timestamp = 10L, read = false),
+            UpdateEventEntity(
+                itemId = itemId,
+                chapterId = chapterIds[0],
+                timestamp = 10L,
+                read = false,
+            ),
         )
         db.updateEventDao().insert(
-            UpdateEventEntity(itemId = itemId2, chapterId = chapterIds[2], timestamp = 11L, read = false),
+            UpdateEventEntity(
+                itemId = itemId2,
+                chapterId = chapterIds[2],
+                timestamp = 11L,
+                read = false,
+            ),
         )
-        db.historyDao().insert(HistoryEntity(itemId = itemId, url = "https://site/a/2", title = "Cap 2", visitedAt = 12L))
+        db.historyDao().insert(
+            HistoryEntity(
+                itemId = itemId,
+                url = "https://site/a/2",
+                title = "Cap 2",
+                visitedAt = 12L,
+            ),
+        )
 
         // Exact inventory for the delete dialog (spec §9.4).
         val inventory = db.pluginDao().inventoryFor("p1")

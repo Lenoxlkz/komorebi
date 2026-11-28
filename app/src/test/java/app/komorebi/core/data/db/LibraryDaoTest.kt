@@ -85,7 +85,13 @@ class LibraryDaoTest {
         val manga = dao.observeLibrary(ItemType.MANGA, null, null, null, LibrarySort.NEWEST).first()
         assertEquals(listOf("Charlie", "bravo"), manga.map { it.title })
 
-        val inProgress = dao.observeLibrary(null, null, ItemStatus.IN_PROGRESS, null, LibrarySort.TITLE).first()
+        val inProgress = dao.observeLibrary(
+            null,
+            null,
+            ItemStatus.IN_PROGRESS,
+            null,
+            LibrarySort.TITLE,
+        ).first()
         assertEquals(listOf("bravo"), inProgress.map { it.title })
     }
 

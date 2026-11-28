@@ -4,7 +4,6 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
-import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 /** Categories and their item assignments (spec §9.3). */
@@ -22,7 +21,9 @@ interface CategoryDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun assign(crossRef: ItemCategoryCrossRefEntity)
 
-    @Query("DELETE FROM item_category_cross_ref WHERE itemId = :itemId AND categoryId = :categoryId")
+    @Query(
+        "DELETE FROM item_category_cross_ref WHERE itemId = :itemId AND categoryId = :categoryId",
+    )
     suspend fun unassign(itemId: Long, categoryId: Long)
 
     @Query("SELECT COUNT(*) FROM item_category_cross_ref")

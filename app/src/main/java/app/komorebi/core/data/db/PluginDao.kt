@@ -8,12 +8,7 @@ import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 /** Exact inventory for the plugin delete dialog (spec §9.4). */
-data class PluginInventory(
-    val items: Int,
-    val chapters: Int,
-    val events: Int,
-    val history: Int,
-)
+data class PluginInventory(val items: Int, val chapters: Int, val events: Int, val history: Int)
 
 /** Plugin registry plus the plugin-removal cascade (spec §9.4). */
 @Dao
