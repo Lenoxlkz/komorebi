@@ -13,7 +13,7 @@ import androidx.webkit.WebViewFeature
 import androidx.webkit.WebViewOutcomeReceiver
 
 /** Reply proxy double that records what the app sends back to the page. */
-class RecordingReplyProxy : JavaScriptReplyProxy {
+class RecordingReplyProxy : JavaScriptReplyProxy() {
     val sent = mutableListOf<String>()
 
     override fun postMessage(message: String) {
