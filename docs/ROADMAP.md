@@ -4,10 +4,10 @@ Work is organized in four phases, each managed as a GitHub **milestone**. Every 
 
 | Phase | Milestone | Status |
 |---|---|---|
-| F0 — Usable reader | <!-- milestone:F0 --> | Pending |
-| F1 — Update checker | <!-- milestone:F1 --> | Pending |
-| F2 — Distribution | <!-- milestone:F2 --> | Pending |
-| F3 — Native + data | <!-- milestone:F3 --> | Pending |
+| F0 — Usable reader | [F0 — Usable reader](https://github.com/Lenoxlkz/komorebi/milestone/1) | Pending |
+| F1 — Update checker | [F1 — Update checker](https://github.com/Lenoxlkz/komorebi/milestone/2) | Pending |
+| F2 — Distribution | [F2 — Distribution](https://github.com/Lenoxlkz/komorebi/milestone/3) | Pending |
+| F3 — Native + data | [F3 — Native + data](https://github.com/Lenoxlkz/komorebi/milestone/4) | Pending |
 
 ---
 
@@ -17,7 +17,15 @@ Work is organized in four phases, each managed as a GitHub **milestone**. Every 
 
 **Acceptance criterion:** save a manga from a site and reopen it from the library without a connection.
 
-<!-- issues:F0 -->
+- #2 — Bootstrap Android project skeleton
+- #3 — CI pipeline — build, lint and APK size report
+- #4 — Room schema and DAOs
+- #5 — Plugin loader — ZIP → installed plugin
+- #6 — Web session core — profile, cookies, injection, bridge listener
+- #7 — Dispatcher.js and bridge protocol v1
+- #8 — Onboarding tour (5-page HorizontalPager)
+- #9 — Home library (basic)
+- #10 — Save-from-site flow — FAB + bottom sheet + generic bookmark fallback
 
 ## F1 — Update checker
 
@@ -25,7 +33,10 @@ Work is organized in four phases, each managed as a GitHub **milestone**. Every 
 
 **Acceptance criterion:** a saved item detects a new chapter in background and it appears in the feed.
 
-<!-- issues:F1 -->
+- #11 — Checker engine (json / rss / dom)
+- #12 — Updates feed UI
+- #13 — Notifications (opt-in per plugin, grouped)
+- #14 — Checker scheduling and states
 
 ## F2 — Distribution
 
@@ -33,7 +44,9 @@ Work is organized in four phases, each managed as a GitHub **milestone**. Every 
 
 **Acceptance criterion:** a plugin is installed from the repo; an app update is downloaded, verified and installed without leaving the app.
 
-<!-- issues:F2 -->
+- #15 — Signed plugin repo (index + browser UI)
+- #16 — Plugin management — complete (disable/delete with inventory)
+- #17 — In-app app updater (GitHub Releases → verified install)
 
 ## F3 — Native + data
 
@@ -41,7 +54,11 @@ Work is organized in four phases, each managed as a GitHub **milestone**. Every 
 
 **Acceptance criterion:** extraction works and falls back to embed when the site changes; a backup restores the library on a clean install.
 
-<!-- issues:F3 -->
+- #18 — Native reader (Compose + Coil) with embed fallback
+- #19 — Native player (Media3 + HLS) with embed fallback
+- #20 — Web engine perf — prewarm, preconnect, prerender
+- #21 — Backup / restore
+- #22 — Weight budget audit + baseline profile
 
 ---
 
