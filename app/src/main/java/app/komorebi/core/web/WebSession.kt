@@ -25,7 +25,7 @@ class WebSession(
     private val context: Context,
     val pluginId: String,
     private val matches: Set<String>,
-    thirdPartyCookies: Boolean = false,
+    private val thirdPartyCookies: Boolean = false,
     private val documentScript: String = "",
     private val runtime: WebKitRuntime = AndroidWebKitRuntime(),
     private val profiles: PluginProfiles = PluginProfiles(runtime),
