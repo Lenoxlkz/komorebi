@@ -1,8 +1,9 @@
 package app.komorebi.ui.web
 
-import androidx.compose.ui.test.assertDoesNotExist
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -24,7 +25,7 @@ class SaveFabOverlayTest {
     fun fabHiddenWithoutDetailDetected() {
         compose.setContent { SaveFabOverlay(visible = false, onSave = {}) }
 
-        compose.onNodeWithText("Guardar").assertDoesNotExist()
+        compose.onAllNodesWithText("Guardar").assertCountEquals(0)
     }
 
     @Test
