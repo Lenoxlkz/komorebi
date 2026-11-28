@@ -72,7 +72,7 @@ class DispatcherScriptTest {
     fun configForExposesOnlyWhitelistedFields() {
         val config = DispatcherScript.configFor(manifest)
 
-        assertEquals(setOf("type", "detail", "progress"), config.keys().toList().toSet())
+        assertEquals(setOf("type", "detail", "progress"), config.keys().asSequence().toSet())
         assertEquals("manga", config.getString("type"))
         assertEquals("h1.title", config.getJSONObject("detail").getString("title"))
         assertEquals(
@@ -92,6 +92,6 @@ class DispatcherScriptTest {
 
         val config = DispatcherScript.configFor(bare)
 
-        assertEquals(setOf("type"), config.keys().toList().toSet())
+        assertEquals(setOf("type"), config.keys().asSequence().toSet())
     }
 }
