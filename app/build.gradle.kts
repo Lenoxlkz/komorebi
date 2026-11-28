@@ -1,5 +1,6 @@
 plugins {
     alias(libs.plugins.android.application)
+    alias(libs.plugins.ksp)
     // Built-in Kotlin (AGP 9) compiles Kotlin; this plugin adds the Compose
     // compiler and aligns the built-in KGP to 2.4.21.
     alias(libs.plugins.kotlin.compose)
@@ -42,6 +43,17 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests {
+            // Robolectric (#4 DAO tests) needs the merged resources.
+            isIncludeAndroidResources = true
+        }
+    }
+}
+
+ksp {
+    // Room schema export: v1 gets frozen into the repo and committed (spec §6).
+    arg("room.schemaLocation", "$projectDir/schemas")
 }
 
 dependencies {
@@ -55,6 +67,14 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.ext.junit)
+    testImplementation(libs.kotlinx.coroutines.test)
 }

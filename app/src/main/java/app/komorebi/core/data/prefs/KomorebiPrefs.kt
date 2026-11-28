@@ -1,0 +1,107 @@
+package app.komorebi.core.data.prefs
+
+import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.preferencesDataStore
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
+
+/** Appearance theme values (spec §9.8). */
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
+/**
+ * DataStore preferences (spec §6): tour_done, theme, grid size, checker
+ * interval, wifi-only, repo URL, last app-update check and the notification
+ * channel opt-ins (§9.6/§9.8). Reads are reactive Flows, writes are suspend.
+ */
+class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
+
+    private object Keys {
+        val TOUR_DONE = booleanPreferencesKey("tour_done")
+        val THEME = stringPreferencesKey("theme")
+        val GRID_SIZE = intPreferencesKey("grid_size")
+        val CHECKER_INTERVAL_HOURS = longPreferencesKey("checker_interval_hours")
+        val WIFI_ONLY = booleanPreferencesKey("wifi_only")
+        val REPO_URL = stringPreferencesKey("repo_url")
+        val LAST_APP_UPDATE_CHECK = longPreferencesKey("last_app_update_check")
+        val NOTIF_UPDATES_ENABLED = booleanPreferencesKey("notif_updates_enabled")
+        val NOTIF_APP_ENABLED = booleanPreferencesKey("notif_app_enabled")
+    }
+
+    val tourDone: Flow<Boolean> = dataStore.data.map { it[Keys.TOUR_DONE] ?: false }
+
+    val theme: Flow<ThemeMode> = dataStore.data.map { prefs ->
+        prefs[Keys.THEME]?.let(ThemeMode::valueOf) ?: ThemeMode.SYSTEM
+    }
+
+    val gridSize: Flow<Int> = dataStore.data.map { it[Keys.GRID_SIZE] ?: DEFAULT_GRID_SIZE }
+
+    val checkerIntervalHours: Flow<Long> =
+        dataStore.data.map { it[Keys.CHECKER_INTERVAL_HOURS] ?: DEFAULT_CHECKER_INTERVAL_HOURS }
+
+    val wifiOnly: Flow<Boolean> = dataStore.data.map { it[Keys.WIFI_ONLY] ?: true }
+
+    val repoUrl: Flow<String?> = dataStore.data.map { it[Keys.REPO_URL] }
+
+    val lastAppUpdateCheck: Flow<Long> =
+        dataStore.data.map { it[Keys.LAST_APP_UPDATE_CHECK] ?: 0L }
+
+    val notifUpdatesEnabled: Flow<Boolean> =
+        dataStore.data.map { it[Keys.NOTIF_UPDATES_ENABLED] ?: false }
+
+    val notifAppEnabled: Flow<Boolean> =
+        dataStore.data.map { it[Keys.NOTIF_APP_ENABLED] ?: false }
+
+    suspend fun setTourDone(done: Boolean) {
+        dataStore.edit { it[Keys.TOUR_DONE] = done }
+    }
+
+    suspend fun setTheme(mode: ThemeMode) {
+        dataStore.edit { it[Keys.THEME] = mode.name }
+    }
+
+    suspend fun setGridSize(size: Int) {
+        dataStore.edit { it[Keys.GRID_SIZE] = size }
+    }
+
+    suspend fun setCheckerIntervalHours(hours: Long) {
+        dataStore.edit { it[Keys.CHECKER_INTERVAL_HOURS] = hours }
+    }
+
+    suspend fun setWifiOnly(wifiOnly: Boolean) {
+        dataStore.edit { it[Keys.WIFI_ONLY] = wifiOnly }
+    }
+
+    suspend fun setRepoUrl(url: String?) {
+        dataStore.edit { if (url == null) it.remove(Keys.REPO_URL) else it[Keys.REPO_URL] = url }
+    }
+
+    suspend fun setLastAppUpdateCheck(at: Long) {
+        dataStore.edit { it[Keys.LAST_APP_UPDATE_CHECK] = at }
+    }
+
+    suspend fun setNotifUpdatesEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.NOTIF_UPDATES_ENABLED] = enabled }
+    }
+
+    suspend fun setNotifAppEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.NOTIF_APP_ENABLED] = enabled }
+    }
+
+    companion object {
+        const val DEFAULT_GRID_SIZE = 3
+        const val DEFAULT_CHECKER_INTERVAL_HOURS = 6L
+
+        /** Production store wired to the app context (§5, core/data). */
+        fun fromContext(context: Context): KomorebiPrefs = KomorebiPrefs(context.komorebiDataStore)
+    }
+}
+
+/** Single preferences file for the whole app (spec §6). */
+private val Context.komorebiDataStore: DataStore<Preferences> by preferencesDataStore(name = "komorebi_prefs")

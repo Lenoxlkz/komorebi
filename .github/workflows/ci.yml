@@ -20,8 +20,8 @@ jobs:
           java-version: "17"
           cache: gradle
 
-      - name: Build (ktlint + release, R8 full mode)
-        run: ./gradlew ktlintCheck assembleRelease --stacktrace
+      - name: Build (ktlint + unit tests + release, R8 full mode)
+        run: ./gradlew ktlintCheck test assembleRelease --stacktrace
 
       - name: APK size report vs 30 MB budget (spec §2)
         run: |
@@ -46,5 +46,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: app-release
-          path: app/build/outputs/apk/release/*.apk
+          path: |
+            app/build/outputs/apk/release/*.apk
+            app/schemas/**/*.json
           if-no-files-found: error
