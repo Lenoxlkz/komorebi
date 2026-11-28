@@ -8,7 +8,13 @@ plugins {
 
 android {
     namespace = "app.komorebi"
-    compileSdk = 37
+    // Compile against Android 17 with QPR extension level 2 (37.2): required by the
+    // AAR metadata of the stable Compose stack (compose 1.13 needs >= 37.1).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "app.komorebi"
