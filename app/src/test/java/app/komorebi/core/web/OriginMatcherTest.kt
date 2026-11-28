@@ -44,13 +44,12 @@ class OriginMatcherTest {
     }
 
     @Test
-    fun bareHostRuleMatchesOnlyRootlessForms() {
-        assertTrue(
-            OriginMatcher.matches(setOf("https://sitiox.com"), Uri.parse("https://sitiox.com")),
-        )
-        assertFalse(
-            OriginMatcher.matches(setOf("https://sitiox.com"), Uri.parse("https://sitiox.com/x")),
-        )
+    fun bareHostRuleMatchesAnyPathOnThatOrigin() {
+        val rule = setOf("https://sitiox.com")
+        assertTrue(OriginMatcher.matches(rule, Uri.parse("https://sitiox.com")))
+        assertTrue(OriginMatcher.matches(rule, Uri.parse("https://sitiox.com/manga/a")))
+        // A literal host rule never matches subdomains — that needs the wildcard.
+        assertFalse(OriginMatcher.matches(rule, Uri.parse("https://sub.sitiox.com/x")))
     }
 
     @Test
