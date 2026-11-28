@@ -1,0 +1,155 @@
+package app.komorebi.core.web
+
+import android.content.Context
+import android.graphics.Bitmap
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import androidx.webkit.WebViewFeature
+
+/** Name of the JS object injected by addWebMessageListener (§8.1/§8.3). */
+const val BRIDGE_NAME = "app"
+
+/**
+ * The single entry point to the web (§8.1): one WebView per plugin with an
+ * isolated Profile, plugin-scoped cookies, document-start injection of the
+ * dispatcher script and a validated origin-whitelisted bridge. Every optional
+ * feature is feature-checked; missing features degrade (evaluateJavascript in
+ * onPageStarted, default profile) instead of crashing (§15.3).
+ *
+ * UA note (§8.2): modern WebView no longer sends X-Requested-With at all —
+ * the suppression API (webkit 1.6) is deprecated and a no-op — so nothing to
+ * strip here; the UA itself loses the `; wv` token via [WebUa].
+ */
+class WebSession(
+    private val context: Context,
+    val pluginId: String,
+    private val matches: Set<String>,
+    thirdPartyCookies: Boolean = false,
+    private val documentScript: String = "",
+    private val runtime: WebKitRuntime = AndroidWebKitRuntime(),
+    private val profiles: PluginProfiles = PluginProfiles(runtime),
+    private val webViewFactory: (Context) -> WebView = { WebView(it) },
+    private val onBridgeMessage: ((BridgeMessage) -> Unit)? = null,
+    private val onRecreated: ((WebSession) -> Unit)? = null,
+) {
+    /** Exposed for tests: simulate system callbacks directly. */
+    internal val client = KomorebiWebClient()
+
+    var webView: WebView
+        private set
+    private var lastUrl: String? = null
+    private var destroyed = false
+
+    private val documentStartSupported = runtime.isSupported(WebViewFeature.DOCUMENT_START_SCRIPT)
+
+    val documentStartInjected: Boolean
+        get() = documentStartSupported && documentScript.isNotBlank()
+
+    val bridgeAvailable: Boolean
+        get() = runtime.isSupported(WebViewFeature.WEB_MESSAGE_LISTENER)
+
+    init {
+        webView = createWebView()
+    }
+
+    fun load(url: String) {
+        check(!destroyed) { "session for $pluginId is destroyed" }
+        lastUrl = url
+        webView.loadUrl(url)
+    }
+
+    /** §8.2: flush persistent cookies when the session pauses or ends. */
+    fun onPause() {
+        profiles.flushCookies(pluginId)
+    }
+
+    fun destroy() {
+        if (destroyed) return
+        destroyed = true
+        profiles.flushCookies(pluginId)
+        webView.destroy()
+    }
+
+    /** §8.5: recreate the session keeping the URL after a renderer crash. */
+    fun recreateSession() {
+        if (destroyed) return
+        val url = lastUrl
+        webView.destroy()
+        webView = createWebView()
+        if (url != null) {
+            lastUrl = url
+            webView.loadUrl(url)
+        }
+        onRecreated?.invoke(this)
+    }
+
+    /** §8.5, called from [KomorebiWebClient.onRenderProcessGone]. */
+    fun handleRenderProcessGone(): Boolean {
+        recreateSession()
+        return true // WebView was destroyed; the app must not kill the process
+    }
+
+    private fun createWebView(): WebView {
+        val web = webViewFactory(context)
+        profiles.attach(web, pluginId)
+        configureSettings(web)
+        profiles.configureThirdPartyCookies(web, pluginId, thirdPartyCookies)
+        injectDocumentScript(web)
+        registerBridge(web)
+        web.webViewClient = client
+        return web
+    }
+
+    private fun configureSettings(web: WebView) {
+        with(web.settings) {
+            javaScriptEnabled = true // §8.2
+            domStorageEnabled = true // §8.2
+            userAgentString = WebUa.sanitize(userAgentString)
+        }
+        if (runtime.isSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
+            runtime.setAlgorithmicDarkeningAllowed(web.settings, true)
+        }
+        // §8.2: client hints stay consistent with the sanitized UA — the real
+        // metadata already describes the same device/Chrome; only make sure
+        // mobile/platform are what the UA claims.
+        if (runtime.isSupported(WebViewFeature.USER_AGENT_METADATA)) {
+            val metadata = runtime.getUserAgentMetadata(web.settings)
+            if (metadata != null &&
+                (!metadata.isMobile || metadata.platform != UserAgentMetadata.Platform.ANDROID)
+            ) {
+                metadata.isMobile = true
+                metadata.platform = UserAgentMetadata.Platform.ANDROID
+                runtime.setUserAgentMetadata(web.settings, metadata)
+            }
+        }
+    }
+
+    private fun injectDocumentScript(web: WebView) {
+        if (!documentStartInjected) return
+        // Guaranteed to run before page scripts, in iframes too (§8.1).
+        runtime.addDocumentStartJavaScript(web, documentScript, matches)
+    }
+
+    private fun registerBridge(web: WebView) {
+        if (!bridgeAvailable) return // §15.3: degraded; dispatcher detects no `app` object
+        runtime.addWebMessageListener(web, BRIDGE_NAME, matches) { _, message, _, _, _ ->
+            val parsed = BridgeMessage.parse(message.data)
+            if (parsed != null) onBridgeMessage?.invoke(parsed)
+        }
+    }
+
+    internal inner class KomorebiWebClient : WebViewClient() {
+
+        override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+            lastUrl = url
+            if (!documentStartSupported && documentScript.isNotBlank()) {
+                // §15.3 degradation: injection at DOM start instead of doc-start.
+                runtime.evaluateJavaScript(view, documentScript)
+            }
+        }
+
+        override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean =
+            handleRenderProcessGone()
+    }
+}
