@@ -86,17 +86,16 @@ private enum class TourPage(val title: String, val body: String, val icon: Image
 fun TourScreen(
     onDone: () -> Unit,
     modifier: Modifier = Modifier,
-    markTourDone: suspend () -> Unit = {
-        (LocalContext.current.applicationContext as KomorebiApplication)
-            .prefs.setTourDone(true)
-    },
+    markTourDone: (suspend () -> Unit)? = null,
 ) {
+    val app = LocalContext.current.applicationContext as KomorebiApplication
+    val effectiveMark: suspend () -> Unit = markTourDone ?: { app.prefs.setTourDone(true) }
     val scope = rememberCoroutineScope()
     val pagerState = rememberPagerState(pageCount = { TourPage.entries.size })
 
     fun finish() {
         scope.launch {
-            markTourDone()
+            effectiveMark()
             onDone()
         }
     }
