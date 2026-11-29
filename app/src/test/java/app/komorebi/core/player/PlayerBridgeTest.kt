@@ -7,6 +7,7 @@ import app.komorebi.core.web.BridgeMessage
 import app.komorebi.core.web.BridgeProtocol
 import app.komorebi.core.web.DispatcherScript
 import app.komorebi.core.web.VideoPayload
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -103,7 +104,7 @@ class PlayerBridgeTest {
         assertNull(VideoRules.fromJson(JSONObject().put("referer", "https://x/")))
         assertNull(
             VideoRules.fromJson(
-                JSONObject().put("sniff", JSONObject.JSONArray(listOf<Any>())),
+                JSONObject().put("sniff", JSONArray()),
             ),
         )
         val rules = VideoRules.fromJson(
