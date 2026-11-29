@@ -95,7 +95,8 @@ fun PluginSettingsDialog(
                     SettingsSection("Estado") {
                         ToggleRow(
                             title = "Plugin activo",
-                            subtitle = "Desactivar no borra datos: sin inyección ni revisiones (§7.3)",
+                            subtitle = "Sin inyección ni revisiones; " +
+                                "los datos quedan intactos (§7.3)",
                             checked = plugin.enabled,
                             onChange = onToggleEnabled,
                         )
@@ -108,10 +109,14 @@ fun PluginSettingsDialog(
                     }
 
                     SettingsSection("Sesión y red") {
+                        val cookiesHint = if (saved.thirdPartyCookies == null) {
+                            "el valor por defecto (desactivadas)"
+                        } else {
+                            "activarlas"
+                        }
                         ToggleRow(
                             title = "Cookies de terceros",
-                            subtitle = "El manifiesto pide " +
-                                "${if (saved.thirdPartyCookies == null) "el valor por defecto (desactivadas)" else "activarlas"}; " +
+                            subtitle = "El manifiesto pide $cookiesHint; " +
                                 "este ajuste la sobreescribe",
                             checked = cookies ?: false,
                             onChange = { cookies = it },
@@ -160,7 +165,9 @@ fun PluginSettingsDialog(
 
                     SettingsSection("Zona de riesgo") {
                         Text(
-                            text = "Eliminar borra items, capítulos, eventos, historial y la sesión del sitio. Desactivar solo apaga el plugin.",
+                            text = "Eliminar borra items, capítulos, eventos, " +
+                                "historial y la sesión del sitio. " +
+                                "Desactivar solo apaga el plugin.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
