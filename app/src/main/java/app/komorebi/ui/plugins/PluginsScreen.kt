@@ -43,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import app.komorebi.KomorebiApplication
 import app.komorebi.core.data.db.PluginEntity
 import app.komorebi.core.plugin.PluginInstaller
+import app.komorebi.core.web.SessionSetup
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import java.io.File
@@ -54,7 +55,10 @@ import java.io.File
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PluginsScreen(onOpenPlugin: (PluginEntity) -> Unit = {}, modifier: Modifier = Modifier) {
+fun PluginsScreen(
+    onOpenPlugin: (pluginId: String, url: String) -> Unit = { _, _ -> },
+    modifier: Modifier = Modifier,
+) {
     val context = LocalContext.current
     val app = context.applicationContext as KomorebiApplication
     val plugins by app.database.pluginDao().observeAll().collectAsState(initial = emptyList())
@@ -136,7 +140,11 @@ fun PluginsScreen(onOpenPlugin: (PluginEntity) -> Unit = {}, modifier: Modifier 
                         }
                     }
                     items(plugins, key = { it.id }) { plugin ->
-                        PluginCard(plugin = plugin, onClick = { onOpenPlugin(plugin) })
+                        PluginCard(plugin = plugin, onClick = {
+                            // baseUrl lives in the installed manifest (§8.1).
+                            runCatching { SessionSetup.forPlugin(context, plugin.id) }.getOrNull()
+                                ?.let { setup -> onOpenPlugin(plugin.id, setup.baseUrl) }
+                        })
                     }
                 }
             }

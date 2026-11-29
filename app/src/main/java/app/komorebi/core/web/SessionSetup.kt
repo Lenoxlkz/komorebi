@@ -17,6 +17,7 @@ object SessionSetup {
         val matches: Set<String>,
         val thirdPartyCookies: Boolean,
         val type: String,
+        val baseUrl: String,
         val documentScript: String,
     )
 
@@ -36,6 +37,7 @@ object SessionSetup {
             matches = matches,
             thirdPartyCookies = manifest.optBoolean("thirdPartyCookies", false),
             type = manifest.optString("type"),
+            baseUrl = manifest.optString("baseUrl"),
             documentScript = DispatcherScript.compose(
                 DispatcherScript.load(context),
                 DispatcherScript.configFor(manifest).toString(),

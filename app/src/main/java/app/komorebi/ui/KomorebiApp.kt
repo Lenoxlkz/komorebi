@@ -82,9 +82,9 @@ fun KomorebiApp() {
             composable(Destination.Updates.route) { UpdatesScreen() }
             composable(Destination.Plugins.route) {
                 PluginsScreen(
-                    onOpenPlugin = { plugin ->
+                    onOpenPlugin = { pluginId, url ->
                         navController.navigate(
-                            "web/${Uri.encode(plugin.id)}?url=${Uri.encode(plugin.baseUrl)}",
+                            "web/${Uri.encode(pluginId)}?url=${Uri.encode(url)}",
                         )
                     },
                 )
