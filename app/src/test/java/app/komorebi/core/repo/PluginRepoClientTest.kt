@@ -17,7 +17,6 @@ import okio.Buffer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -173,9 +172,8 @@ class PluginRepoClientTest {
         enqueueZip(tampered)
 
         val index = client().fetchIndex(server.url("/").toString())
-        assertThrows(RepoException::class.java) {
-            runBlocking { client().downloadEntryZip(index.entries[0]) }
-        }
+        val result = runCatching { client().downloadEntryZip(index.entries[0]) }
+        assertTrue(result.exceptionOrNull() is RepoException)
         // Nothing registered: the chain stopped before the installer.
         assertEquals(0, db.pluginDao().getDue(Long.MAX_VALUE).size)
     }
@@ -188,9 +186,8 @@ class PluginRepoClientTest {
         enqueueZip(zip)
 
         val index = client().fetchIndex(server.url("/").toString())
-        assertThrows(RepoException::class.java) {
-            runBlocking { client().downloadEntryZip(index.entries[0]) }
-        }
+        val result = runCatching { client().downloadEntryZip(index.entries[0]) }
+        assertTrue(result.exceptionOrNull() is RepoException)
     }
 
     @Test
@@ -201,9 +198,8 @@ class PluginRepoClientTest {
         enqueueZip(big)
 
         val index = client().fetchIndex(server.url("/").toString())
-        assertThrows(RepoException::class.java) {
-            runBlocking { client().downloadEntryZip(index.entries[0]) }
-        }
+        val result = runCatching { client().downloadEntryZip(index.entries[0]) }
+        assertTrue(result.exceptionOrNull() is RepoException)
     }
 
     @Test
@@ -231,9 +227,8 @@ class PluginRepoClientTest {
 
     @Test
     fun insecureBaseUrlBlockedOutsideTests() {
-        assertThrows(RepoException::class.java) {
-            runBlocking { PluginRepoClient().fetchIndex(server.url("/").toString()) }
-        }
+        val result = runCatching { PluginRepoClient().fetchIndex(server.url("/").toString()) }
+        assertTrue(result.exceptionOrNull() is RepoException)
         // Rejected before any bytes flew over plain http.
         assertEquals(0, server.requestCount)
     }
