@@ -9,6 +9,8 @@ import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -56,6 +58,11 @@ fun KomorebiApp() {
     // Initial true: no tour flash for users who already finished it; on a
     // fresh install DataStore flips it to false within the first frame.
     val tourDone by prefs.tourDone.collectAsState(initial = true)
+    // §9.6: unread updates badge on the Novedades tab.
+    val unreadUpdates by (context.applicationContext as KomorebiApplication).database
+        .updateEventDao()
+        .observeUnreadCount()
+        .collectAsState(initial = 0)
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
@@ -71,7 +78,25 @@ fun KomorebiApp() {
                                 navController.navigate(destination.route) { launchSingleTop = true }
                             },
                             icon = {
-                                Icon(destination.icon, contentDescription = destination.label)
+                                if (destination == Destination.Updates && unreadUpdates > 0) {
+                                    BadgedBox(
+                                        badge = {
+                                            Badge {
+                                                Text(unreadUpdates.coerceAtMost(99).toString())
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            destination.icon,
+                                            contentDescription = destination.label,
+                                        )
+                                    }
+                                } else {
+                                    Icon(
+                                        destination.icon,
+                                        contentDescription = destination.label,
+                                    )
+                                }
                             },
                             label = { Text(destination.label) },
                         )
@@ -95,7 +120,16 @@ fun KomorebiApp() {
                         },
                     )
                 }
-                composable(Destination.Updates.route) { UpdatesScreen() }
+                composable(Destination.Updates.route) {
+                    UpdatesScreen(
+                        onOpenItem = { pluginId, url, itemId ->
+                            navController.navigate(
+                                "web/${Uri.encode(pluginId)}" +
+                                    "?url=${Uri.encode(url)}&itemId=$itemId",
+                            )
+                        },
+                    )
+                }
                 composable(Destination.Plugins.route) {
                     PluginsScreen(
                         onOpenPlugin = { pluginId, url ->
