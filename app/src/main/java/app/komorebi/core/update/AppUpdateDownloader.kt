@@ -90,9 +90,7 @@ class AppUpdateDownloader(
         canceled.set(true)
     }
 
-    fun deleteTemp() {
-        target.delete()
-    }
+    fun deleteTemp(): Boolean = target.delete()
 
     companion object {
         private const val CHUNK = 32 * 1024

@@ -85,11 +85,12 @@ class AppUpdateCheckerTest {
         enqueueRelease(releaseJson(shaLine = "abc123"))
         val info = fetch()
         assertNotNull(info)
-        assertEquals("0.2.0", info.versionName)
-        assertTrue(info.apkUrl.endsWith("/files/komorebi-0.2.0.apk"))
-        assertEquals(2_190_000L, info.apkSizeBytes)
-        assertEquals("- Fix bugs\n- New reader", info.changelog)
-        assertEquals("abc123", info.sha256)
+        val confirmed = info!!
+        assertEquals("0.2.0", confirmed.versionName)
+        assertTrue(confirmed.apkUrl.endsWith("/files/komorebi-0.2.0.apk"))
+        assertEquals(2_190_000L, confirmed.apkSizeBytes)
+        assertEquals("- Fix bugs\n- New reader", confirmed.changelog)
+        assertEquals("abc123", confirmed.sha256)
         // §11: the request carries the Releases API shape.
         val path = server.takeRequest().path.orEmpty()
         assertFalse(path.isEmpty())
@@ -101,7 +102,8 @@ class AppUpdateCheckerTest {
         server.enqueue(MockResponse().setBody("  deadbeef  "))
         val info = fetch()
         assertNotNull(info)
-        assertEquals("deadbeef", info.sha256)
+        val confirmed = info!!
+        assertEquals("deadbeef", confirmed.sha256)
         assertEquals(2, server.requestCount)
     }
 
