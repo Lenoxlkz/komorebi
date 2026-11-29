@@ -24,7 +24,7 @@ import kotlin.coroutines.resume
  *
  * §10.4: cookies `flush()` and `destroy()` run in `finally` after the batch.
  */
-interface DomBatchFetcher {
+fun interface DomBatchFetcher {
     suspend fun extractBatch(
         context: Context,
         pluginId: String,
