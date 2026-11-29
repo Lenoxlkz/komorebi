@@ -21,6 +21,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -36,6 +38,8 @@ import app.komorebi.ui.home.HomeScreen
 import app.komorebi.ui.plugins.PluginsScreen
 import app.komorebi.ui.settings.SettingsScreen
 import app.komorebi.ui.tour.TourScreen
+import app.komorebi.ui.update.AppUpdateController
+import app.komorebi.ui.update.AppUpdateDialogs
 import app.komorebi.ui.updates.UpdatesScreen
 import app.komorebi.ui.web.WebSessionScreen
 
@@ -69,6 +73,18 @@ fun KomorebiApp(webLaunch: WebLaunch? = null, onWebLaunchConsumed: () -> Unit = 
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    // §11 (issue #17): one update controller for the whole app — the
+    // throttled open-check lives at the root, the manual button in Settings
+    // shares it.
+    val updateController = remember {
+        AppUpdateController(
+            context = context.applicationContext,
+            prefs = prefs,
+            scope = rememberCoroutineScope(),
+        )
+    }
+    LaunchedEffect(Unit) { updateController.autoCheckIfDue() }
 
     // Notification tap → straight to the item's web session (§9.6 deep-link).
     LaunchedEffect(webLaunch) {
@@ -153,7 +169,11 @@ fun KomorebiApp(webLaunch: WebLaunch? = null, onWebLaunchConsumed: () -> Unit = 
                         },
                     )
                 }
-                composable(Destination.Settings.route) { SettingsScreen() }
+                composable(Destination.Settings.route) {
+                    SettingsScreen(
+                        onCheckForUpdates = { updateController.check(manual = true) },
+                    )
+                }
                 composable(
                     route = "web/{pluginId}?url={url}&itemId={itemId}",
                     arguments = listOf(
@@ -182,5 +202,9 @@ fun KomorebiApp(webLaunch: WebLaunch? = null, onWebLaunchConsumed: () -> Unit = 
                 TourScreen(onDone = {})
             }
         }
+
+        // §11 (issue #17): update dialogs float above everything — they
+        // follow the controller's state wherever in the shell you are.
+        AppUpdateDialogs(updateController)
     }
 }

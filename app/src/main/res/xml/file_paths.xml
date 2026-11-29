@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- §11 (issue #17): the update APK lives in getExternalFilesDir(null)/updates
+     and is shared with the system installer through the FileProvider only. -->
+<paths>
+    <external-files-path
+        name="updates"
+        path="updates/" />
+</paths>

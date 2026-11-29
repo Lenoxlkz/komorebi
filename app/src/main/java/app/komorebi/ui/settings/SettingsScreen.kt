@@ -44,7 +44,7 @@ private val CHECKER_INTERVALS = listOf(6L, 12L, 24L)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(modifier: Modifier = Modifier) {
+fun SettingsScreen(modifier: Modifier = Modifier, onCheckForUpdates: () -> Unit = {}) {
     val context = LocalContext.current
     val app = context.applicationContext as KomorebiApplication
     val scope = rememberCoroutineScope()
@@ -86,6 +86,21 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Ver el tour de nuevo")
+            }
+
+            // §11 (issue #17): manual update check — bypasses the 24 h
+            // throttle the open-check respects; the dialogs are root-level.
+            Text("Actualizaciones", style = MaterialTheme.typography.titleSmall)
+            Text(
+                text = "La app busca novedades en GitHub Releases al abrirse (cada 24 h).",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = onCheckForUpdates,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Buscar actualizaciones")
             }
 
             Text(

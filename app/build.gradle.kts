@@ -42,6 +42,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // §11: BuildConfig.VERSION_NAME feeds the never-downgrade compare.
+        buildConfig = true
     }
     testOptions {
         unitTests {
