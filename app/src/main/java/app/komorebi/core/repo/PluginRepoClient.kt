@@ -33,7 +33,10 @@ class PluginRepoClient(
             Charsets.UTF_8,
         ).trim()
         val official = RepoSignatureVerifier.verify(indexBytes, signature, key)
-        val entries = RepoIndexParser.parse(String(indexBytes, Charsets.UTF_8))
+        val entries = RepoIndexParser.parse(
+            String(indexBytes, Charsets.UTF_8),
+            allowInsecure = allowInsecureBaseUrl,
+        )
         RepoIndex(entries, normalized, official)
     }
 

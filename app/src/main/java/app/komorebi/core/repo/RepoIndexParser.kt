@@ -26,7 +26,11 @@ object RepoIndexParser {
 
     private val SHA256_HEX = Regex("^[0-9a-fA-F]{64}$")
 
-    fun parse(json: String): List<RepoEntry> {
+    /**
+     * [allowInsecure] exists for tests only (MockWebServer speaks plain http
+     * on localhost); production always enforces the §7.4 https-only rule.
+     */
+    fun parse(json: String, allowInsecure: Boolean = false): List<RepoEntry> {
         val plugins = try {
             JSONObject(json).getJSONArray("plugins")
         } catch (e: Exception) {
@@ -34,7 +38,7 @@ object RepoIndexParser {
         }
         val entries = mutableListOf<RepoEntry>()
         for (i in 0 until plugins.length()) {
-            entries += entry(plugins.optJSONObject(i) ?: continue)
+            entries += entry(plugins.optJSONObject(i) ?: continue, allowInsecure)
         }
         if (entries.isEmpty()) {
             throw RepoException(RepoError.BAD_INDEX, "index.json lists no plugins")
@@ -46,12 +50,13 @@ object RepoIndexParser {
         return entries
     }
 
-    private fun entry(obj: JSONObject): RepoEntry {
+    private fun entry(obj: JSONObject, allowInsecure: Boolean): RepoEntry {
         val id = obj.optStringOrNull("id") ?: fail("missing 'id'")
         val name = obj.optStringOrNull("name") ?: fail("'$id' is missing 'name'")
         val type = obj.optStringOrNull("type") ?: fail("'$id' is missing 'type'")
         val url = obj.optStringOrNull("url") ?: fail("'$id' is missing 'url'")
-        if (!url.startsWith("https://")) fail("'$id' url must be https-only (§7.4), got '$url'")
+        val httpsOk = url.startsWith("https://") || allowInsecure
+        if (!httpsOk) fail("'$id' url must be https-only (§7.4), got '$url'")
         val sha256 = obj.optStringOrNull("sha256") ?: fail("'$id' is missing 'sha256'")
         if (!SHA256_HEX.matches(sha256)) fail("'$id' sha256 is not a 64-hex digest")
         val version = if (obj.has("version") &&
