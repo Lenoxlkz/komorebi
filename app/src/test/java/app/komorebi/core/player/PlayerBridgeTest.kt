@@ -109,7 +109,7 @@ class PlayerBridgeTest {
         )
         val rules = VideoRules.fromJson(
             JSONObject()
-                .put("sniff", listOf(".m3u8", ".mp4"))
+                .put("sniff", JSONArray(listOf(".m3u8", ".mp4")))
                 .put("referer", "https://sitiox.com/"),
         )
         assertEquals(listOf(".m3u8", ".mp4"), rules!!.sniff)
