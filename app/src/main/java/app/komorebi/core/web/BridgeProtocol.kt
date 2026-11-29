@@ -57,8 +57,14 @@ data class PagesPayload(
         /** null on any schema violation — the message is dropped. */
         fun from(payload: JSONObject): PagesPayload? {
             val array = payload.optJSONArray("urls") ?: return null
-            val urls = (0 until array.length())
-                .mapNotNull { array.optString(it).ifBlank { null } }
+            val urls = (0 until array.length()).mapNotNull { idx ->
+                // optString turns JSON null into "null" — ask isNull first.
+                if (array.isNull(idx)) {
+                    null
+                } else {
+                    array.optString(idx).trim().takeIf { it.isNotEmpty() }
+                }
+            }
             val next = payload.optStringOrNull("nextUrl")
             val nextChapter = payload.optStringOrNull("nextChapterUrl")
             return PagesPayload(

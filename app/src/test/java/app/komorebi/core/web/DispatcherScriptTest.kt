@@ -47,8 +47,10 @@ class DispatcherScriptTest {
         val source = DispatcherScript.load(RuntimeEnvironment.getApplication())
 
         assertTrue(source.isNotBlank())
-        // ~2 KB budget from the spec; leave headroom but no runaway scripts.
-        assertTrue(source.length <= 4096)
+        // Spec §5 estimated "~2 KB" before Level 2 (#18) added the reader
+        // extraction. The ceiling keeps the only base script from running
+        // away — 6 KB hard, well under the §2 weight philosophy.
+        assertTrue(source.length <= 6144)
         assertTrue(source.contains("detailDetected"))
         assertTrue(source.contains("timeupdate"))
         assertTrue(source.contains("extractPages"))

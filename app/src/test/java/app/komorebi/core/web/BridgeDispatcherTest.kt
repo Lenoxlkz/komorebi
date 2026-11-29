@@ -95,7 +95,8 @@ class BridgeDispatcherTest {
     @Test
     fun dropsUnknownTypesAndReservedProtocolMessages() {
         assertFalse(dispatcher.onMessage(message("surprise", "{}"), origin))
-        assertFalse(dispatcher.onMessage(message("pages", """{"urls":[]}"""), origin))
+        // 'pages' is routed since #18 — ReaderBridgeTest covers the
+        // origin+schema path; only still-reserved types stay dropped here.
         assertFalse(dispatcher.onMessage(message("video", """{"url":"v.m3u8"}"""), origin))
         assertFalse(dispatcher.onMessage(message("checkResult", "{}"), origin))
         assertTrue(details.isEmpty())

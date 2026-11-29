@@ -1,9 +1,8 @@
 /**
- * Komorebi dispatcher (spec §8.1/§8.3, issue #7) — the only base script.
+ * Komorebi dispatcher (§8.1/§8.3, issues #7/#18) — the only base script.
  * Injected at document start into every frame allowed by the plugin
- * `matches`, right after the host assigns `window.__komorebiConfig`.
- * Talks to the app through the `app` bridge object; silently no-ops when the
- * bridge is unavailable (§15.3 degradation, not crash).
+ * `matches`. Talks through the `app` bridge; no-ops when unavailable
+ * (§15.3 degradation, never a page crash).
  */
 (function () {
   "use strict";
@@ -31,10 +30,8 @@
     try { return new URL(url, location.href).href; } catch (e) { return null; }
   }
 
-  /* Detail detection (§8.3): detail.urlPattern + selectors → detailDetected
-     {url, title, cover, type}. The DOM usually does not exist yet at
-     document start, so a short retry loop polls until the selectors resolve
-     (≈5 s) or give up — no FAB, no guess (§6: progress is never invented). */
+  /* Detail detection (§8.3): polls until the selectors resolve (≈5 s) —
+     no FAB, no guess (§6: progress is never invented). */
   var detail = cfg.detail || null;
   var detailSent = false;
   var attempts = 0;
@@ -66,10 +63,8 @@
   }, 500);
   detectDetail();
 
-  /* Progress (§6): manga = chapter URL pattern, reported once per page open
-     in the main frame; anime = timeupdate of <video> (players are often
-     iframes, so any frame), throttled to one tick every 5 s. Without rules
-     nothing is reported — the app falls back to "last opened". */
+  /* Progress (§6): manga = chapter URL pattern, once per page open (top
+     frame); anime = <video> timeupdate, any frame, one tick per 5 s. */
   var progress = cfg.progress || null;
   if (progress && progress.chapterPattern && isTop) {
     try {
@@ -93,12 +88,11 @@
     });
   }, true);
 
-  /* Level 2 extraction (§8.3, issue #18): the app calls
-     __komorebiExtractPages() directly (evaluateJavascript — no reply proxy
-     needed), the dispatcher reads the whitelisted `reader` rules from the
-     config and answers with a web→app `pages` message: {urls[], nextUrl,
-     nextChapterUrl}. A broken selector simply yields empty urls[] — the app
-     falls back to Level 0 (§12). Nothing here ever throws. */
+  /* Level 2 extraction (§8.3, #18): the app calls __komorebiExtractPages()
+     (evaluate — no reply proxy needed); the dispatcher reads the
+     whitelisted `reader` rules and answers with `pages` {urls, nextUrl,
+     nextChapterUrl}. Broken selectors → empty urls → app falls back to
+     Level 0 (§12). Nothing here ever throws. */
   function extractImages(rules) {
     if (!rules || !rules.images) return [];
     var out = [];
@@ -108,8 +102,7 @@
         : img.getAttribute("src");
       if (!raw) return;
       raw = raw.trim();
-      // data:/blob:/about: placeholders from lazy-loaders are not pages.
-      if (raw.indexOf("http") !== 0) return;
+      if (raw.indexOf("http") !== 0) return; // data:/blob: placeholders out
       var url = abs(raw);
       if (url && out.indexOf(url) < 0) out.push(url);
     });
@@ -126,17 +119,16 @@
   window.__komorebiExtractPages = function () {
     var rules = cfg.reader || null;
     var urls = isTop ? extractImages(rules) : [];
-    var payload = {
+    send("pages", {
       url: location.href,
       urls: urls,
       nextUrl: urls.length > 0 ? extractHref(rules && rules.next) : null,
       nextChapterUrl: urls.length > 0 ? extractHref(cfg.prerenderNext) : null,
-    };
-    send("pages", payload);
+    });
   };
 
-  /* app → web (§8.3, Level 2): extractPages is answered by the global
-     __komorebiExtractPages above; extractVideo stays reserved for #19. */
+  /* app → web (§8.3): extractPages answered by the global above;
+     extractVideo stays reserved for #19. */
   try {
     if (window.app) {
       window.app.onmessage = function (msg) {
