@@ -1,26 +1,40 @@
 package app.komorebi.ui.settings
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.komorebi.KomorebiApplication
+import app.komorebi.core.checker.CheckerWorker
+import app.komorebi.core.data.prefs.KomorebiPrefs
 import kotlinx.coroutines.launch
 
+/** §10.2 selectable global cadence; the per-plugin manifest can override. */
+private val CHECKER_INTERVALS = listOf(6L, 12L, 24L)
+
 /**
- * Settings (spec §9.8). Full sections (appearance, library, per-plugin
- * options, updates) land in F1; F0 ships the tour replay entry (#8).
+ * Settings (spec §9.8, issue #14). The tour replay entry (#8) plus the
+ * "Novedades" section: global checker cadence (6/12/24 h) and the wifi-only
+ * toggle — every change persists to prefs and **reschedules the WorkManager
+ * periodic job** (§10.2: toggling is observably applied, UPDATE policy).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -28,6 +42,19 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val app = context.applicationContext as KomorebiApplication
     val scope = rememberCoroutineScope()
+    val intervalHours by app.prefs.checkerIntervalHours.collectAsState(
+        initial = KomorebiPrefs.DEFAULT_CHECKER_INTERVAL_HOURS,
+    )
+    val wifiOnly by app.prefs.wifiOnly.collectAsState(initial = true)
+
+    fun applySchedule(hours: Long, wifi: Boolean) {
+        // Persist first, then reschedule — UPDATE policy replaces the job.
+        scope.launch {
+            app.prefs.setCheckerIntervalHours(hours)
+            app.prefs.setWifiOnly(wifi)
+            CheckerWorker.schedule(context.applicationContext, hours, wifi)
+        }
+    }
 
     Scaffold(
         modifier = modifier,
@@ -45,6 +72,50 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Ver el tour de nuevo")
+            }
+
+            Text(
+                text = "Novedades",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
+            )
+            Text(
+                text = "Cada cuánto se buscan capítulos nuevos (§10.2). " +
+                    "Los plugins pueden traer su propio intervalo.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(
+                    8.dp,
+                ),
+            ) {
+                CHECKER_INTERVALS.forEach { hours ->
+                    FilterChip(
+                        selected = hours == intervalHours,
+                        onClick = { applySchedule(hours, wifiOnly) },
+                        label = { Text("$hours h") },
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text("Solo Wi-Fi")
+                    Text(
+                        text = "Revisa novedades solo en redes sin límite de datos " +
+                            "y con la batería no baja.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                Switch(
+                    checked = wifiOnly,
+                    onCheckedChange = { wifi -> applySchedule(intervalHours, wifi) },
+                )
             }
         }
     }

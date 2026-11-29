@@ -7,10 +7,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import app.komorebi.KomorebiApplication
 import app.komorebi.core.checker.CheckerWorker
+import app.komorebi.core.checker.ManualCheckGate
 import app.komorebi.core.data.db.UpdateEventDao
 import app.komorebi.core.data.db.UpdateFeedRow
+import app.komorebi.core.data.prefs.KomorebiPrefs
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -54,10 +57,12 @@ fun groupFeedByDay(
 
 /**
  * Updates feed (spec §9.6, issue #12): joined rows grouped by day, mark
- * read individually / all, unread badge source and the §10.6 manual check.
+ * read individually / all, unread badge source and the §10.6 manual check —
+ * throttled so pull-to-refresh cannot hammer hosts (issue #14).
  */
 class UpdatesViewModel(
     private val updateEventDao: UpdateEventDao,
+    private val prefs: KomorebiPrefs,
     private val manualCheck: () -> Unit,
     private val now: () -> ZonedDateTime = ZonedDateTime::now,
 ) : ViewModel() {
@@ -70,8 +75,20 @@ class UpdatesViewModel(
     val unread: StateFlow<Int> = updateEventDao.observeUnreadCount()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), 0)
 
-    /** §10.6: pull-to-refresh → expedited one-time check. */
-    fun refresh() = manualCheck()
+    /**
+     * §10.6 pull-to-refresh → expedited one-time check, but only when the
+     * [ManualCheckGate] allows it (§10.2 throttle); inside the window the
+     * pull simply completes without enqueueing anything.
+     */
+    fun refresh() {
+        viewModelScope.launch {
+            val nowMs = now().toInstant().toEpochMilli()
+            if (ManualCheckGate.allowed(prefs.lastManualCheck.first(), nowMs)) {
+                prefs.setLastManualCheck(nowMs)
+                manualCheck()
+            }
+        }
+    }
 
     fun markRead(eventId: Long) {
         viewModelScope.launch { updateEventDao.setRead(eventId, true) }
@@ -89,6 +106,7 @@ class UpdatesViewModel(
                 val db = (app as KomorebiApplication).database
                 UpdatesViewModel(
                     updateEventDao = db.updateEventDao(),
+                    prefs = (app as KomorebiApplication).prefs,
                     manualCheck = { CheckerWorker.runNow(app.applicationContext) },
                 )
             }

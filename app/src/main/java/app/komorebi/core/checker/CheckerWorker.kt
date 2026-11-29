@@ -66,19 +66,31 @@ class CheckerWorker(context: Context, params: WorkerParameters) :
 
         /** Global cadence (§10.2: 6/12/24 h configurable, wifi-only optional). */
         fun schedule(context: Context, intervalHours: Long, wifiOnly: Boolean) {
-            val periodicHours = intervalHours.coerceAtLeast(1)
-            val network = if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED
-            val request = PeriodicWorkRequestBuilder<CheckerWorker>(
-                periodicHours,
-                TimeUnit.HOURS,
-            ).setConstraints(
-                Constraints.Builder().setRequiredNetworkType(network).build(),
-            ).build()
             WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                 PERIODIC_NAME,
                 ExistingPeriodicWorkPolicy.UPDATE,
-                request,
+                periodicRequest(intervalHours, wifiOnly),
             )
+        }
+
+        /**
+         * §10.2 request builder: period = configured hours (coerced ≥ 1),
+         * network always required, wifi-only adds UNMETERED + battery-not-low
+         * (the "optional wifi+battery" of the spec — charge-friendly checks).
+         * Internal so tests can assert period and constraints directly.
+         */
+        internal fun periodicRequest(intervalHours: Long, wifiOnly: Boolean): PeriodicWorkRequest {
+            val periodicHours = intervalHours.coerceAtLeast(1)
+            val constraints = Constraints.Builder()
+                .setRequiredNetworkType(
+                    if (wifiOnly) NetworkType.UNMETERED else NetworkType.CONNECTED,
+                )
+                .setRequiresBatteryNotLow(wifiOnly)
+                .build()
+            return PeriodicWorkRequestBuilder<CheckerWorker>(
+                periodicHours,
+                TimeUnit.HOURS,
+            ).setConstraints(constraints).build()
         }
 
         /** §10.6: manual refresh → expedited one-time run (pull-to-refresh). */

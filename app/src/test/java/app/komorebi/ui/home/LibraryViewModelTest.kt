@@ -5,10 +5,12 @@ import androidx.room.Room
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.komorebi.core.data.db.AppDatabase
 import app.komorebi.core.data.db.ChapterEntity
+import app.komorebi.core.data.db.CheckerState
 import app.komorebi.core.data.db.ItemEntity
 import app.komorebi.core.data.db.ItemStatus
 import app.komorebi.core.data.db.ItemType
 import app.komorebi.core.data.db.LibrarySort
+import app.komorebi.core.data.db.PluginEntity
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -96,6 +98,49 @@ class LibraryViewModelTest {
 
         assertEquals(1, models.size)
         assertEquals(2, models[0].unread)
+    }
+
+    @Test
+    fun itemsFlowSurfacesPluginCheckerState() = runTest(dispatcher) {
+        // §9.7 (issue #14): the plugin's checker state rides along wherever
+        // the item renders. OK for a known-good plugin; UNVERIFIED after a
+        // broken checker; default OK when no plugin row exists.
+        db.pluginDao().upsert(
+            PluginEntity(
+                id = "p-ok",
+                name = "Ok",
+                version = 1,
+                type = "manga",
+                enabled = true,
+                repoUrl = null,
+                settingsJson = "",
+                nextCheckAt = 0L,
+                checkerState = CheckerState.OK,
+            ),
+        )
+        db.pluginDao().upsert(
+            PluginEntity(
+                id = "p-bad",
+                name = "Bad",
+                version = 1,
+                type = "manga",
+                enabled = true,
+                repoUrl = null,
+                settingsJson = "",
+                nextCheckAt = 0L,
+                checkerState = CheckerState.UNVERIFIED,
+            ),
+        )
+        db.libraryDao().insert(item("sana", pluginId = "p-ok"))
+        db.libraryDao().insert(item("rota", pluginId = "p-bad"))
+        db.libraryDao().insert(item("huérfana", pluginId = "p-gone"))
+
+        val models = vm.items.first { it.size == 3 }
+        val byTitle = models.associate { it.item.title to it.checkerState }
+
+        assertEquals(CheckerState.OK, byTitle["sana"])
+        assertEquals(CheckerState.UNVERIFIED, byTitle["rota"])
+        assertEquals(CheckerState.OK, byTitle["huérfana"])
     }
 
     @Test

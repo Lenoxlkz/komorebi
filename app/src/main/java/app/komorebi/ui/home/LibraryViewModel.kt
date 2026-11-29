@@ -9,6 +9,7 @@ import app.komorebi.KomorebiApplication
 import app.komorebi.core.data.db.CategoryDao
 import app.komorebi.core.data.db.CategoryEntity
 import app.komorebi.core.data.db.ChapterDao
+import app.komorebi.core.data.db.CheckerState
 import app.komorebi.core.data.db.ItemCategoryCrossRefEntity
 import app.komorebi.core.data.db.ItemEntity
 import app.komorebi.core.data.db.ItemStatus
@@ -36,8 +37,12 @@ data class LibraryFilters(
     val sort: LibrarySort = LibrarySort.LAST_READ,
 )
 
-/** Grid model: an item plus its unseen-chapter badge count. */
-data class LibraryItemUiModel(val item: ItemEntity, val unread: Int)
+/** Grid model: an item plus its unseen-chapter badge and the plugin's checker state. */
+data class LibraryItemUiModel(
+    val item: ItemEntity,
+    val unread: Int,
+    val checkerState: CheckerState = CheckerState.OK,
+)
 
 /**
  * Offline library (spec §9.3, issue #9): filters/sorts over Room, the
@@ -70,9 +75,18 @@ class LibraryViewModel(
     private fun libraryItems(f: LibraryFilters): Flow<List<LibraryItemUiModel>> = combine(
         libraryDao.observeLibrary(f.type, f.pluginId, f.status, f.favorite, f.sort),
         chapterDao.observeUnreadCounts(),
-    ) { list, unread ->
+        pluginDao.observeAll(),
+    ) { list, unread, plugins ->
         val counts = unread.associate { it.itemId to it.count }
-        list.map { LibraryItemUiModel(it, counts[it.id] ?: 0) }
+        val states = plugins.associate { it.id to it.checkerState }
+        list.map {
+            LibraryItemUiModel(
+                item = it,
+                unread = counts[it.id] ?: 0,
+                // §9.7: the plugin's checker state surfaces wherever the item shows.
+                checkerState = states[it.pluginId] ?: CheckerState.OK,
+            )
+        }
     }
 
     /** Cold flows for deterministic tests (stateIn hides the first emission). */

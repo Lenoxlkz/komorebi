@@ -51,11 +51,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import app.komorebi.core.data.db.CategoryEntity
+import app.komorebi.core.data.db.CheckerState
 import app.komorebi.core.data.db.ItemEntity
 import app.komorebi.core.data.db.ItemStatus
 import app.komorebi.core.data.db.ItemType
 import app.komorebi.core.data.db.LibrarySort
 import app.komorebi.core.data.db.PluginEntity
+import app.komorebi.ui.common.checkerStateLabel
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.flow.Flow
 
@@ -275,6 +277,25 @@ private fun ItemCard(model: LibraryItemUiModel, onClick: () -> Unit, onLongPress
                         text = badgeText(model.unread),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                    )
+                }
+            }
+            // §9.7: the plugin's checker state surfaces wherever the item shows.
+            if (model.checkerState != CheckerState.OK) {
+                Surface(
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
+                    modifier = Modifier.align(Alignment.BottomStart).padding(4.dp),
+                ) {
+                    Text(
+                        text = checkerStateLabel(model.checkerState),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (model.checkerState == CheckerState.DISABLED) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        },
                         modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                     )
                 }

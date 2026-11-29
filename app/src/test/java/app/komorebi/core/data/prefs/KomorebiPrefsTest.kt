@@ -52,6 +52,7 @@ class KomorebiPrefsTest {
         assertTrue(prefs.wifiOnly.first())
         assertNull(prefs.repoUrl.first())
         assertEquals(0L, prefs.lastAppUpdateCheck.first())
+        assertEquals(0L, prefs.lastManualCheck.first())
         assertFalse(prefs.notifUpdatesEnabled.first())
         assertFalse(prefs.notifAppEnabled.first())
 
@@ -62,6 +63,7 @@ class KomorebiPrefsTest {
         prefs.setWifiOnly(false)
         prefs.setRepoUrl("https://plugins.komorebi.app/repo.json")
         prefs.setLastAppUpdateCheck(1234L)
+        prefs.setLastManualCheck(4321L)
         prefs.setNotifUpdatesEnabled(true)
         prefs.setNotifAppEnabled(true)
 
@@ -72,6 +74,7 @@ class KomorebiPrefsTest {
         assertFalse(prefs.wifiOnly.first())
         assertEquals("https://plugins.komorebi.app/repo.json", prefs.repoUrl.first())
         assertEquals(1234L, prefs.lastAppUpdateCheck.first())
+        assertEquals(4321L, prefs.lastManualCheck.first())
         assertTrue(prefs.notifUpdatesEnabled.first())
         assertTrue(prefs.notifAppEnabled.first())
 

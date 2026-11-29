@@ -44,9 +44,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.komorebi.KomorebiApplication
+import app.komorebi.core.data.db.CheckerState
 import app.komorebi.core.data.db.PluginEntity
 import app.komorebi.core.plugin.PluginInstaller
 import app.komorebi.core.web.SessionSetup
+import app.komorebi.ui.common.checkerStateLabel
 import coil3.compose.AsyncImage
 import kotlinx.coroutines.launch
 import java.io.File
@@ -220,6 +222,16 @@ private fun PluginCard(
                     text = "v${plugin.version} · ${plugin.type}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                // §9.7: the list shows the plugin's checker state.
+                Text(
+                    text = checkerStateLabel(plugin.checkerState),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = when (plugin.checkerState) {
+                        CheckerState.OK -> MaterialTheme.colorScheme.primary
+                        CheckerState.UNVERIFIED -> MaterialTheme.colorScheme.tertiary
+                        CheckerState.DISABLED -> MaterialTheme.colorScheme.error
+                    },
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(

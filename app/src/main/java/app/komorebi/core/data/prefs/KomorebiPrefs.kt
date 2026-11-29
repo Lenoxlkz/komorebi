@@ -30,6 +30,7 @@ class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
         val WIFI_ONLY = booleanPreferencesKey("wifi_only")
         val REPO_URL = stringPreferencesKey("repo_url")
         val LAST_APP_UPDATE_CHECK = longPreferencesKey("last_app_update_check")
+        val LAST_MANUAL_CHECK = longPreferencesKey("last_manual_check")
         val NOTIF_UPDATES_ENABLED = booleanPreferencesKey("notif_updates_enabled")
         val NOTIF_APP_ENABLED = booleanPreferencesKey("notif_app_enabled")
     }
@@ -51,6 +52,9 @@ class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
 
     val lastAppUpdateCheck: Flow<Long> =
         dataStore.data.map { it[Keys.LAST_APP_UPDATE_CHECK] ?: 0L }
+
+    /** §10.6 throttle: when the last manual (pull-to-refresh) check ran. */
+    val lastManualCheck: Flow<Long> = dataStore.data.map { it[Keys.LAST_MANUAL_CHECK] ?: 0L }
 
     val notifUpdatesEnabled: Flow<Boolean> =
         dataStore.data.map { it[Keys.NOTIF_UPDATES_ENABLED] ?: false }
@@ -96,6 +100,10 @@ class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
 
     suspend fun setLastAppUpdateCheck(at: Long) {
         dataStore.edit { it[Keys.LAST_APP_UPDATE_CHECK] = at }
+    }
+
+    suspend fun setLastManualCheck(at: Long) {
+        dataStore.edit { it[Keys.LAST_MANUAL_CHECK] = at }
     }
 
     suspend fun setNotifUpdatesEnabled(enabled: Boolean) {
