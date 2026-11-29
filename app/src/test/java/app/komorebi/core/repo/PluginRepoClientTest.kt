@@ -226,7 +226,7 @@ class PluginRepoClientTest {
     }
 
     @Test
-    fun insecureBaseUrlBlockedOutsideTests() {
+    fun insecureBaseUrlBlockedOutsideTests() = runBlocking {
         val result = runCatching { PluginRepoClient().fetchIndex(server.url("/").toString()) }
         assertTrue(result.exceptionOrNull() is RepoException)
         // Rejected before any bytes flew over plain http.
