@@ -7,7 +7,6 @@ import app.komorebi.core.web.SessionSetup
 import app.komorebi.core.web.WebSession
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
