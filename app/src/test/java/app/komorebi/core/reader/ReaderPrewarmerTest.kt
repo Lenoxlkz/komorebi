@@ -1,6 +1,7 @@
 package app.komorebi.core.reader
 
 import android.content.Context
+import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.komorebi.core.web.SessionSetup
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
