@@ -1,0 +1,13 @@
+{
+  "plugins": [
+    {
+      "id": "demo",
+      "name": "DEMO",
+      "version": 1,
+      "type": "manga",
+      "url": "https://lenoxlkz.github.io/komorebi/repo/plugins/demo-1.zip",
+      "sha256": "4c3648081e37276b06a099088384460e2a5ff32a7b400a4aa61ea06376e5f57f",
+      "size": "394"
+    }
+  ]
+}

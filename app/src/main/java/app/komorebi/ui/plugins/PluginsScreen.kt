@@ -73,6 +73,8 @@ fun PluginsScreen(
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var message by remember { mutableStateOf<String?>(null) }
+    // §9.7 (issue #15): browse the signed repo from both empty and full states.
+    var showRepoBrowser by remember { mutableStateOf(false) }
 
     // §9.2/§13: POST_NOTIFICATIONS is requested in context — right here when
     // the user opts a plugin in — never during the tour. Denial keeps the
@@ -142,6 +144,13 @@ fun PluginsScreen(
                     )
                     Spacer(Modifier.height(16.dp))
                     Button(
+                        onClick = { showRepoBrowser = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Explorar repositorio")
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Button(
                         onClick = {
                             pickZip.launch(arrayOf("application/zip", "application/octet-stream"))
                         },
@@ -156,6 +165,13 @@ fun PluginsScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     item(key = "install") {
+                        Button(
+                            onClick = { showRepoBrowser = true },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text("Explorar repositorio")
+                        }
+                        Spacer(Modifier.height(8.dp))
                         Button(
                             onClick = {
                                 pickZip.launch(
@@ -184,6 +200,10 @@ fun PluginsScreen(
                 }
             }
         }
+    }
+
+    if (showRepoBrowser) {
+        RepoBrowserDialog(onClose = { showRepoBrowser = false })
     }
 }
 

@@ -5,18 +5,24 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -24,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import app.komorebi.KomorebiApplication
 import app.komorebi.core.checker.CheckerWorker
 import app.komorebi.core.data.prefs.KomorebiPrefs
+import app.komorebi.core.repo.OfficialRepo
 import kotlinx.coroutines.launch
 
 /** §10.2 selectable global cadence; the per-plugin manifest can override. */
@@ -116,6 +123,107 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                     onCheckedChange = { wifi -> applySchedule(intervalHours, wifi) },
                 )
             }
+
+            // §7.4 (issue #15): the plugin repo the browser reads; third-party
+            // URLs are allowed behind an explicit warning.
+            val currentRepoUrl by app.prefs.repoUrl.collectAsState(initial = null)
+            val resolvedRepoUrl = currentRepoUrl?.takeIf { it.isNotBlank() }
+                ?: OfficialRepo.INDEX_URL
+            val isOfficial = resolvedRepoUrl == OfficialRepo.INDEX_URL
+            var showThirdPartyDialog by remember { mutableStateOf(false) }
+
+            Text(
+                text = "Repositorio de plugins",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
+            )
+            Text(
+                text = resolvedRepoUrl,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (!isOfficial) {
+                Text(
+                    text = "Repositorio de terceros: no está firmado por el repo " +
+                        "oficial. Los ZIPs se verifican solo contra el SHA-256 de su índice.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                TextButton(
+                    onClick = { scope.launch { app.prefs.setRepoUrl(null) } },
+                ) {
+                    Text("Restaurar repo oficial")
+                }
+            }
+            TextButton(onClick = { showThirdPartyDialog = true }) {
+                Text(if (isOfficial) "Usar repo de terceros…" else "Cambiar repo de terceros…")
+            }
         }
     }
+
+    if (showThirdPartyDialog) {
+        ThirdPartyRepoDialog(
+            initial = if (resolvedRepoUrl == OfficialRepo.INDEX_URL) "" else resolvedRepoUrl,
+            onDismiss = { showThirdPartyDialog = false },
+            onSave = { url ->
+                showThirdPartyDialog = false
+                scope.launch { app.prefs.setRepoUrl(url.ifBlank { null }) }
+            },
+        )
+    }
+}
+
+/**
+ * §7.4: adding a third-party repo URL requires the explicit "not signed by
+ * the official repo" warning before it is accepted; https-only, blank = back
+ * to the official repo.
+ */
+@Composable
+private fun ThirdPartyRepoDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var url by remember { mutableStateOf(initial) }
+    val invalid = url.isNotBlank() && !url.trim().startsWith("https://")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Repo de terceros") },
+        text = {
+            Column {
+                Text(
+                    text = "Atención: los plugins de este repositorio no están " +
+                        "firmados por el repo oficial. Komorebi los verificará solo " +
+                        "contra el SHA-256 publicado en su propio índice. Usa URLs de " +
+                        "confianza.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(bottom = 8.dp),
+                )
+                OutlinedTextField(
+                    value = url,
+                    onValueChange = { url = it },
+                    placeholder = { Text(OfficialRepo.INDEX_URL) },
+                    singleLine = true,
+                    isError = invalid,
+                    supportingText = {
+                        if (invalid) {
+                            Text("La URL debe empezar por https:// (§7.4)")
+                        } else {
+                            Text("Déjalo vacío para volver al repo oficial.")
+                        }
+                    },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(
+                enabled = !invalid,
+                onClick = { onSave(url.trim()) },
+            ) { Text("Guardar") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancelar") }
+        },
+    )
 }
