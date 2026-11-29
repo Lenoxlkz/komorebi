@@ -1,6 +1,7 @@
 package app.komorebi.core.reader
 
 import android.content.Context
+import android.os.Looper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import app.komorebi.core.web.SessionSetup
 import kotlinx.coroutines.CoroutineScope
@@ -13,6 +14,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 
 /**
@@ -70,6 +72,9 @@ class ReaderPrewarmerTest {
             url = "https://sitiox.com/ch/2",
             scope = scope,
         )
+        // launch(Dispatchers.Main) is queued — pump the looper so the
+        // warm body (session creation + cache registration) actually runs.
+        shadowOf(Looper.getMainLooper()).idle()
         assertTrue(ReaderPrewarmer.warmSessionActive)
         // §14: the cache holds ONE warm session — a new warm frees the old.
         ReaderPrewarmer.warmNextChapter(
@@ -79,6 +84,7 @@ class ReaderPrewarmerTest {
             url = "https://sitiox.com/ch/3",
             scope = scope,
         )
+        shadowOf(Looper.getMainLooper()).idle()
         assertTrue(ReaderPrewarmer.warmSessionActive)
         ReaderPrewarmer.destroyWarm()
         assertFalse(ReaderPrewarmer.warmSessionActive)
@@ -95,6 +101,7 @@ class ReaderPrewarmerTest {
             url = "https://sitiox.com/ch/2",
             scope = CoroutineScope(Dispatchers.Unconfined),
         )
+        shadowOf(Looper.getMainLooper()).idle()
         assertTrue(ReaderPrewarmer.warmSessionActive)
         // §14: the active WebView survives mild trims; the cache goes first.
         ReaderPrewarmer.trimMemory(level = 4)
