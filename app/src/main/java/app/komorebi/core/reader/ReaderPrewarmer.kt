@@ -3,6 +3,7 @@ package app.komorebi.core.reader
 import android.content.Context
 import app.komorebi.core.web.SessionSetup
 import app.komorebi.core.web.WebSession
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,6 +25,10 @@ object ReaderPrewarmer {
     @Volatile
     private var warmSession: WebSession? = null
 
+    /** The pending timeout for the warm session — cancelled on any destroy. */
+    @Volatile
+    private var warmTimeout: Job? = null
+
     /** null = nothing to warm (no selector or no link) — a decision, not an error. */
     fun warmNextChapter(
         context: Context,
@@ -32,10 +37,12 @@ object ReaderPrewarmer {
         url: String?,
         scope: CoroutineScope,
         timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
+        /** Test seam: production warms on the main thread (WebView rule). */
+        dispatcher: CoroutineDispatcher = Dispatchers.Main,
     ): Job? {
         if (setup.prerenderNext == null || url == null) return null
         destroyWarm() // the cache holds ONE warm session, never two (§14)
-        return scope.launch(Dispatchers.Main) {
+        return scope.launch(dispatcher) {
             val session = WebSession(
                 context = context,
                 pluginId = pluginId,
@@ -50,6 +57,7 @@ object ReaderPrewarmer {
                 delay(timeoutMillis)
                 destroyWarm()
             }
+            warmTimeout = timeout
             session.onPageFinished = { _ ->
                 timeout.cancel()
                 destroyWarm()
@@ -64,6 +72,8 @@ object ReaderPrewarmer {
 
     /** Site exit or reader teardown: the cache goes with it (destroy on exit). */
     fun destroyWarm() {
+        warmTimeout?.cancel()
+        warmTimeout = null
         warmSession?.let { session ->
             warmSession = null
             runCatching { session.destroy() }
