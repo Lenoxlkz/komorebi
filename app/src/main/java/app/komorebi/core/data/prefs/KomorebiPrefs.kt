@@ -65,7 +65,7 @@ class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
     /** Ids of plugins whose notification opt-in is on (worker gate, §9.6). */
     val notifyEnabledPluginIds: Flow<Set<String>> = dataStore.data.map { prefs ->
         prefs.asMap()
-            .filter { (key, value) -> key.name.startsWith("notif_plugin_") && value }
+            .filter { (key, value) -> key.name.startsWith("notif_plugin_") && value == true }
             .keys.map { it.name.removePrefix("notif_plugin_") }
             .toSet()
     }

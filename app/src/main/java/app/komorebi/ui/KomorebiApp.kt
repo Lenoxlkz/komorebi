@@ -31,6 +31,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import app.komorebi.KomorebiApplication
+import app.komorebi.WebLaunch
 import app.komorebi.ui.home.HomeScreen
 import app.komorebi.ui.plugins.PluginsScreen
 import app.komorebi.ui.settings.SettingsScreen
