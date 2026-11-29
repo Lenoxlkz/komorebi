@@ -170,7 +170,8 @@ class AndroidWebKitRuntime : WebKitRuntime {
     }
 
     override fun setDownloadFaviconsEnabled(settings: WebSettings, enabled: Boolean) {
-        WebSettingsCompat.setDownloadFaviconsEnabled(settings, enabled)
+        // Same §15.3 contract: a cosmetic optimization must never crash.
+        runCatching { WebSettingsCompat.setDownloadFaviconsEnabled(settings, enabled) }
     }
 
     @androidx.annotation.OptIn(Profile.ExperimentalUrlPrefetch::class)
@@ -188,7 +189,10 @@ class AndroidWebKitRuntime : WebKitRuntime {
     }
 
     override fun setAlgorithmicDarkeningAllowed(settings: WebSettings, allow: Boolean) {
-        WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, allow)
+        // §15.3: the provider can claim support and still throw on a real
+        // call (framework/WebView APK mismatch) — degrade, never crash the
+        // session over a cosmetic setting.
+        runCatching { WebSettingsCompat.setAlgorithmicDarkeningAllowed(settings, allow) }
     }
 
     override fun getUserAgentMetadata(settings: WebSettings): UserAgentMetadata? =
