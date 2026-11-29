@@ -90,7 +90,7 @@ class AppUpdateCheckerTest {
         assertEquals("0.2.0", confirmed.versionName)
         assertTrue(confirmed.apkUrl.endsWith("/files/komorebi-0.2.0.apk"))
         assertEquals(2_190_000L, confirmed.apkSizeBytes)
-        assertEquals("- Fix bugs\n- New reader", confirmed.changelog)
+        assertEquals("- Fix bugs\n- New reader\nsha256: abc123", confirmed.changelog)
         assertEquals("abc123", confirmed.sha256)
         // §11: the request carries the Releases API shape.
         val path = server.takeRequest().path.orEmpty()

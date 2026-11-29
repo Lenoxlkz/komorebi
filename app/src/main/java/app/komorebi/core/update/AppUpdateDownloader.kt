@@ -79,7 +79,12 @@ class AppUpdateDownloader(
                 }
                 stream.fd.sync()
             }
-            check(!canceled.get())
+            // A cancel that raced with the final chunk still deletes the
+            // temp file — nothing half-written is ever left behind (§11).
+            if (canceled.get()) {
+                target.delete()
+                return@flow
+            }
             val final = total.takeIf { it > 0 } ?: written
             emit(DownloadProgress(final, final))
         }

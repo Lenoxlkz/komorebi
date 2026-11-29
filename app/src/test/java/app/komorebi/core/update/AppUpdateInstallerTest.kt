@@ -35,7 +35,10 @@ class AppUpdateInstallerTest {
 
     @Test
     fun installIntentCarriesContentUriTypeAndGrant() {
-        val apk = File(tmp.root, "updates/komorebi-update.apk")
+        // The FileProvider maps getExternalFilesDir(null)/updates — the
+        // download target, not an arbitrary tmp folder.
+        val updatesDir = File(context().getExternalFilesDir(null), "updates")
+        val apk = File(updatesDir, "komorebi-update.apk")
         apk.parentFile.mkdirs()
         apk.writeText("apk")
 
