@@ -5,6 +5,7 @@ import android.os.SystemClock
 import app.komorebi.core.web.BridgeDispatcher
 import app.komorebi.core.web.SessionSetup
 import app.komorebi.core.web.WebSession
+import kotlinx.coroutines.awaitClose
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
