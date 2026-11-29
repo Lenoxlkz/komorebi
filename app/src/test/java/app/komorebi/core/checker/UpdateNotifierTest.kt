@@ -17,7 +17,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowPendingIntent
 
 /** §9.6/§13: grouped channel notifications, per-plugin opt-in gate (issue #13). */
 @RunWith(AndroidJUnit4::class)
@@ -52,7 +51,8 @@ class UpdateNotifierTest {
     )
 
     private fun grantNotifications() {
-        shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        shadowOf(context as android.app.Application)
+            .grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
     }
 
     @Test
@@ -134,7 +134,7 @@ class UpdateNotifierTest {
 
         val note = shadowOf(manager).allNotifications.single()
         val pending = note.contentIntent as PendingIntent
-        val intent: Intent = ShadowPendingIntent.getSavedIntent(pending)
+        val intent: Intent = shadowOf(pending).getSavedIntent()
         assertEquals("p1", intent.getStringExtra(UpdateNotifier.EXTRA_PLUGIN_ID))
         assertEquals("https://a.com/c/9", intent.getStringExtra(UpdateNotifier.EXTRA_URL))
         assertEquals(7L, intent.getLongExtra(UpdateNotifier.EXTRA_ITEM_ID, -1L))
