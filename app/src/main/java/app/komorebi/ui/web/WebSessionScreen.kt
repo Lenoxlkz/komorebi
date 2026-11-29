@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
@@ -28,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import app.komorebi.KomorebiApplication
 import app.komorebi.core.data.SaveFromSite
@@ -54,6 +56,7 @@ fun WebSessionScreen(
     url: String,
     itemId: Long?,
     onBack: () -> Unit,
+    onOpenReader: (pluginId: String, url: String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -165,6 +168,22 @@ fun WebSessionScreen(
                 onSave = { showSaveSheet = true },
                 modifier = Modifier.align(Alignment.BottomEnd),
             )
+            // §8.3 (issue #18): the native reader is offered on manga plugins
+            // with `reader` rules — a Compose FAB, never injected HTML. It
+            // opens the CURRENT page (the user already navigated to the
+            // chapter inside the session).
+            if (setup.readerRules != null && setup.type == "manga" && injectionEnabled) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    ExtendedFloatingActionButton(
+                        onClick = { onOpenReader(pluginId, pageUrl) },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = 96.dp),
+                    ) {
+                        Text("Abrir en el lector")
+                    }
+                }
+            }
             if (showSaveSheet) {
                 val current = detail
                 val categories by database.categoryDao()

@@ -39,3 +39,37 @@ data class DetailPayload(
  * page-opens (chapter URL pattern) and seconds for anime `timeupdate`.
  */
 data class ProgressPayload(val url: String, val position: Double?, val duration: Double?)
+
+/**
+ * `pages` payload (§8.3, issue #18): the dispatcher's answer to
+ * `extractPages` — this page's image URLs (in DOM order), the next
+ * in-chapter pagination link (reader.next) and the next-chapter link
+ * (prerenderNext). Empty `urls` means the selectors found nothing → the
+ * reader falls back to Level 0 (§12).
+ */
+data class PagesPayload(
+    val url: String,
+    val urls: List<String>,
+    val nextUrl: String?,
+    val nextChapterUrl: String?,
+) {
+    companion object {
+        /** null on any schema violation — the message is dropped. */
+        fun from(payload: JSONObject): PagesPayload? {
+            val array = payload.optJSONArray("urls") ?: return null
+            val urls = (0 until array.length())
+                .mapNotNull { array.optString(it).ifBlank { null } }
+            val next = payload.optStringOrNull("nextUrl")
+            val nextChapter = payload.optStringOrNull("nextChapterUrl")
+            return PagesPayload(
+                url = payload.optString("url"),
+                urls = urls,
+                nextUrl = next,
+                nextChapterUrl = nextChapter,
+            )
+        }
+
+        private fun JSONObject.optStringOrNull(key: String): String? =
+            if (has(key) && !isNull(key)) optString(key).ifBlank { null } else null
+    }
+}

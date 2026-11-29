@@ -24,6 +24,10 @@ interface ChapterDao {
     @Query("SELECT * FROM chapters WHERE itemId = :itemId")
     suspend fun getForItem(itemId: Long): List<ChapterEntity>
 
+    /** Exact reader progress (§6, issue #18): match a chapter by its URL. */
+    @Query("SELECT * FROM chapters WHERE itemId = :itemId AND url = :url LIMIT 1")
+    suspend fun getByUrl(itemId: Long, url: String): ChapterEntity?
+
     /** Items without unseen chapters are simply absent from the result. */
     @Query(
         "SELECT itemId AS itemId, COUNT(*) AS count FROM chapters WHERE seen = 0 GROUP BY itemId",

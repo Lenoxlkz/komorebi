@@ -23,6 +23,14 @@
     try { return document.querySelector(sel); } catch (e) { return null; }
   }
 
+  function queryAll(sel) {
+    try { return Array.prototype.slice.call(document.querySelectorAll(sel)); } catch (e) { return []; }
+  }
+
+  function abs(url) {
+    try { return new URL(url, location.href).href; } catch (e) { return null; }
+  }
+
   /* Detail detection (§8.3): detail.urlPattern + selectors → detailDetected
      {url, title, cover, type}. The DOM usually does not exist yet at
      document start, so a short retry loop polls until the selectors resolve
@@ -85,17 +93,58 @@
     });
   }, true);
 
-  /* app → web (§8.3, Level 2 lands in F3): extractPages / extractVideo are
-     accepted and reserved. Until extraction exists the stub answers nothing
-     and the session stays usable. */
+  /* Level 2 extraction (§8.3, issue #18): the app calls
+     __komorebiExtractPages() directly (evaluateJavascript — no reply proxy
+     needed), the dispatcher reads the whitelisted `reader` rules from the
+     config and answers with a web→app `pages` message: {urls[], nextUrl,
+     nextChapterUrl}. A broken selector simply yields empty urls[] — the app
+     falls back to Level 0 (§12). Nothing here ever throws. */
+  function extractImages(rules) {
+    if (!rules || !rules.images) return [];
+    var out = [];
+    queryAll(rules.images).forEach(function (img) {
+      var raw = rules.lazyAttr
+        ? (img.getAttribute(rules.lazyAttr) || img.getAttribute("src"))
+        : img.getAttribute("src");
+      if (!raw) return;
+      raw = raw.trim();
+      // data:/blob:/about: placeholders from lazy-loaders are not pages.
+      if (raw.indexOf("http") !== 0) return;
+      var url = abs(raw);
+      if (url && out.indexOf(url) < 0) out.push(url);
+    });
+    return out;
+  }
+
+  function extractHref(sel) {
+    if (!sel) return null;
+    var el = query(sel);
+    var raw = el && el.getAttribute("href");
+    return raw ? abs(raw) : null;
+  }
+
+  window.__komorebiExtractPages = function () {
+    var rules = cfg.reader || null;
+    var urls = isTop ? extractImages(rules) : [];
+    var payload = {
+      url: location.href,
+      urls: urls,
+      nextUrl: urls.length > 0 ? extractHref(rules && rules.next) : null,
+      nextChapterUrl: urls.length > 0 ? extractHref(cfg.prerenderNext) : null,
+    };
+    send("pages", payload);
+  };
+
+  /* app → web (§8.3, Level 2): extractPages is answered by the global
+     __komorebiExtractPages above; extractVideo stays reserved for #19. */
   try {
     if (window.app) {
       window.app.onmessage = function (msg) {
         try {
           var raw = msg && msg.data !== undefined ? msg.data : msg;
           var m = typeof raw === "string" ? JSON.parse(raw) : raw;
-          if (m && (m.type === "extractPages" || m.type === "extractVideo")) {
-            return; // F3: native reader/player extraction will respond here
+          if (m && m.type === "extractPages") {
+            window.__komorebiExtractPages();
           }
         } catch (e) { /* not our protocol */ }
       };

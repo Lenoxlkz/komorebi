@@ -36,6 +36,7 @@ import app.komorebi.KomorebiApplication
 import app.komorebi.WebLaunch
 import app.komorebi.ui.home.HomeScreen
 import app.komorebi.ui.plugins.PluginsScreen
+import app.komorebi.ui.reader.ReaderScreen
 import app.komorebi.ui.settings.SettingsScreen
 import app.komorebi.ui.tour.TourScreen
 import app.komorebi.ui.update.AppUpdateController
@@ -191,6 +192,42 @@ fun KomorebiApp(webLaunch: WebLaunch? = null, onWebLaunchConsumed: () -> Unit = 
                         url = Uri.decode(entry.arguments?.getString("url").orEmpty()),
                         itemId = entry.arguments?.getLong("itemId")?.takeIf { it > 0 },
                         onBack = { navController.popBackStack() },
+                        onOpenReader = { pid, pageUrl ->
+                            navController.navigate(
+                                "reader/$pid?url=${Uri.encode(pageUrl)}",
+                            )
+                        },
+                    )
+                }
+                composable(
+                    route = "reader/{pluginId}?url={url}&itemId={itemId}",
+                    arguments = listOf(
+                        navArgument("pluginId") { type = NavType.StringType },
+                        navArgument("url") { type = NavType.StringType },
+                        navArgument("itemId") {
+                            type = NavType.LongType
+                            defaultValue = -1L
+                        },
+                    ),
+                ) { entry ->
+                    ReaderScreen(
+                        pluginId = entry.arguments?.getString("pluginId").orEmpty(),
+                        url = Uri.decode(entry.arguments?.getString("url").orEmpty()),
+                        itemId = entry.arguments?.getLong("itemId")?.takeIf { it > 0 },
+                        onBack = { navController.popBackStack() },
+                        onFallbackToWeb = { pid, pageUrl, iid ->
+                            // §12: extraction failed → the embed session
+                            // replaces the reader (back never lands on a
+                            // dead reader).
+                            navController.navigate(
+                                "web/$pid?url=$pageUrl&itemId=${iid ?: -1L}",
+                            ) {
+                                popUpTo("reader/{pluginId}?url={url}&itemId={itemId}") {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
+                        },
                     )
                 }
             }

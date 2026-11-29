@@ -97,6 +97,18 @@ class WebSession(
         return true
     }
 
+    /**
+     * §8.3 app→web without the reply proxy (issue #18): runs a script in the
+     * page — the reader's `__komorebiExtractPages()` trigger works even when
+     * the page has never posted a bridge message. False when the session is
+     * destroyed; evaluation itself is async fire-and-forget.
+     */
+    fun evaluate(script: String): Boolean {
+        if (destroyed) return false
+        runtime.evaluateJavaScript(webView, script)
+        return true
+    }
+
     /** §8.2: flush persistent cookies when the session pauses or ends. */
     fun onPause() {
         profiles.flushCookies(pluginId)

@@ -7,14 +7,16 @@ import org.json.JSONObject
 /**
  * Protocol v1 routing (§8.3): validates origin (plugin `matches` via
  * [OriginMatcher]) and schema (type must be a v1 web→app message), then
- * routes to typed callbacks. `pages`/`video`/`checkResult` are reserved for
- * F1/F3 and dropped until those layers exist. The app→web stubs
- * (`extractPages`/`extractVideo`) go through [WebSession.postToWeb].
+ * routes to typed callbacks. `pages` (native reader, issue #18) is routed;
+ * `video`/`checkResult` stay registered-but-dropped until #19/F1 layers
+ * use them. The app→web stubs (`extractPages`/`extractVideo`) go through
+ * [WebSession.postToWeb] or `__komorebiExtractPages()` via evaluate.
  */
 class BridgeDispatcher(
     private val matches: Set<String>,
     private val onDetailDetected: (DetailPayload) -> Unit = {},
     private val onProgress: (ProgressPayload) -> Unit = {},
+    private val onPages: (PagesPayload) -> Unit = {},
 ) {
 
     /** Returns true when the message reached a handler. */
@@ -30,6 +32,11 @@ class BridgeDispatcher(
             BridgeProtocol.PROGRESS -> {
                 val progress = progressFrom(message.payload) ?: return false
                 onProgress(progress)
+                true
+            }
+            BridgeProtocol.PAGES -> {
+                val pages = PagesPayload.from(message.payload) ?: return false
+                onPages(pages)
                 true
             }
             else -> false
@@ -75,7 +82,7 @@ object DispatcherScript {
     fun load(context: Context): String =
         context.assets.open("dispatcher.js").bufferedReader().use { it.readText() }
 
-    /** Whitelist (§7.5): only `type`, `detail` and `progress` are exposed. */
+    /** Whitelist (§7.5): type, detail, progress, reader and prerenderNext. */
     fun configFor(manifest: JSONObject): JSONObject {
         val config = JSONObject()
         config.putOpt("type", manifest.optString("type").ifEmpty { null })
@@ -91,6 +98,17 @@ object DispatcherScript {
             progress.putOpt("chapterPattern", source.optString("chapterPattern").ifEmpty { null })
             if (progress.length() > 0) config.put("progress", progress)
         }
+        // §7.2 Level 2 reader rules (issue #18): the dispatcher's only extra
+        // power — selectors for page images, the lazy attribute and the
+        // chapter-pagination / next-chapter links.
+        manifest.optJSONObject("reader")?.let { source ->
+            val reader = JSONObject()
+            reader.putOpt("images", source.optString("images").ifEmpty { null })
+            reader.putOpt("lazyAttr", source.optString("lazyAttr").ifEmpty { null })
+            reader.putOpt("next", source.optString("next").ifEmpty { null })
+            if (reader.length() > 0) config.put("reader", reader)
+        }
+        config.putOpt("prerenderNext", manifest.optString("prerenderNext").ifEmpty { null })
         return config
     }
 }

@@ -1,0 +1,73 @@
+package app.komorebi.core.reader
+
+import android.content.Context
+import app.komorebi.core.web.SessionSetup
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+/**
+ * §8.5 prerenderNext wiring (issue #18): warm decisions are honest — only a
+ * plugin-defined selector plus a real link produce a warming session.
+ */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [35])
+class ReaderPrewarmerTest {
+
+    private fun context(): Context = RuntimeEnvironment.getApplication()
+
+    private fun setup(prerenderNext: String?) = SessionSetup.Config(
+        matches = setOf("https://sitiox.com/*"),
+        thirdPartyCookies = false,
+        type = "manga",
+        baseUrl = "https://sitiox.com",
+        documentScript = "",
+        prerenderNext = prerenderNext,
+    )
+
+    @Test
+    fun noSelectorMeansNothingToWarm() {
+        assertNull(
+            ReaderPrewarmer.warmNextChapter(
+                context = context(),
+                pluginId = "sitio-x",
+                setup = setup(prerenderNext = null),
+                url = "https://sitiox.com/ch/2",
+                scope = CoroutineScope(Dispatchers.Unconfined),
+            ),
+        )
+    }
+
+    @Test
+    fun noNextLinkMeansNothingToWarm() {
+        assertNull(
+            ReaderPrewarmer.warmNextChapter(
+                context = context(),
+                pluginId = "sitio-x",
+                setup = setup(prerenderNext = "a.next-chapter@href"),
+                url = null,
+                scope = CoroutineScope(Dispatchers.Unconfined),
+            ),
+        )
+    }
+
+    @Test
+    fun selectorAndLinkWarmASession() = runBlocking {
+        val job = ReaderPrewarmer.warmNextChapter(
+            context = context(),
+            pluginId = "sitio-x",
+            setup = setup(prerenderNext = "a.next-chapter@href"),
+            url = "https://sitiox.com/ch/2",
+            scope = CoroutineScope(Dispatchers.Unconfined),
+        )
+        assertNotNull(job)
+        assertFalse(job!!.isCancelled)
+    }
+}
