@@ -6,12 +6,12 @@ import okhttp3.mockwebserver.MockWebServer
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
-import kotlin.test.assertEquals
-import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 
 /**
  * §11 (issue #17): the release "latest" lookup — APK asset pick, digest
@@ -83,7 +83,8 @@ class AppUpdateCheckerTest {
     @Test
     fun parsesLatestReleaseWithBodyDigest() {
         enqueueRelease(releaseJson(shaLine = "abc123"))
-        val info = assertNotNull(fetch())
+        val info = fetch()
+        assertNotNull(info)
         assertEquals("0.2.0", info.versionName)
         assertTrue(info.apkUrl.endsWith("/files/komorebi-0.2.0.apk"))
         assertEquals(2_190_000L, info.apkSizeBytes)
@@ -98,7 +99,8 @@ class AppUpdateCheckerTest {
     fun digestFromSiblingSha256Asset() {
         enqueueRelease(releaseJson(withDigestAsset = true))
         server.enqueue(MockResponse().setBody("  deadbeef  "))
-        val info = assertNotNull(fetch())
+        val info = fetch()
+        assertNotNull(info)
         assertEquals("deadbeef", info.sha256)
         assertEquals(2, server.requestCount)
     }
