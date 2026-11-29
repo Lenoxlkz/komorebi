@@ -15,8 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DoneAll
-import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.Done
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AssistChip
@@ -27,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -94,11 +94,11 @@ fun UpdatesScreen(
                 IconButton(onClick = { viewModel.refresh() }) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Buscar novedades")
                 }
-                IconButton(
+                TextButton(
                     onClick = { viewModel.markAllRead() },
                     enabled = unread > 0,
                 ) {
-                    Icon(Icons.Filled.DoneAll, contentDescription = "Marcar todo leído")
+                    Text("Marcar todo")
                 }
             }
 
@@ -169,11 +169,12 @@ private fun FeedRowCard(row: UpdateFeedRow, onClick: () -> Unit, onMarkRead: () 
                 modifier = Modifier.size(width = 52.dp, height = 72.dp),
             ) {
                 if (row.coverUrl.isNullOrBlank()) {
+                    // Cover placeholder: initials — core icon set has no image glyph.
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Filled.Image,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.outline,
+                        Text(
+                            text = row.itemTitle.take(1).uppercase(),
+                            style = MaterialTheme.typography.titleLarge,
+                            color = MaterialTheme.colorScheme.outline,
                         )
                     }
                 } else {
@@ -212,7 +213,7 @@ private fun FeedRowCard(row: UpdateFeedRow, onClick: () -> Unit, onMarkRead: () 
             }
             IconButton(onClick = onMarkRead, enabled = !row.read) {
                 Icon(
-                    Icons.Filled.DoneAll,
+                    Icons.Filled.Done,
                     contentDescription = "Marcar leído",
                     tint = if (row.read) {
                         MaterialTheme.colorScheme.outline
