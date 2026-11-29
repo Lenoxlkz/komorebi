@@ -1,6 +1,6 @@
 package app.komorebi.core.checker
 
-import android.net.Uri
+import java.net.URLEncoder
 import org.json.JSONObject
 
 /**
@@ -65,7 +65,7 @@ data class CheckerConfig(
 
         /** `{url}` placeholder → the encoded canonical URL of the item. */
         fun expand(template: String, itemUrl: String): String =
-            template.replace("{url}", Uri.encode(itemUrl))
+            template.replace("{url}", URLEncoder.encode(itemUrl, Charsets.UTF_8.name()))
 
         /**
          * Number extraction for rss/dom, where the number hides inside text.
