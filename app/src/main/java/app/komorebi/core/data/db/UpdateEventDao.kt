@@ -11,6 +11,9 @@ interface UpdateEventDao {
     @Insert
     suspend fun insert(event: UpdateEventEntity): Long
 
+    @Insert
+    suspend fun insertAll(events: List<UpdateEventEntity>): List<Long>
+
     @Query("UPDATE update_events SET read = :read WHERE id = :id")
     suspend fun setRead(id: Long, read: Boolean)
 

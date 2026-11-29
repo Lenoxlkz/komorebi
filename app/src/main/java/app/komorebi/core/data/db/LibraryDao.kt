@@ -49,6 +49,10 @@ interface LibraryDao {
     @Query("SELECT * FROM items WHERE pluginId = :pluginId AND url = :url")
     suspend fun getByUrl(pluginId: String, url: String): ItemEntity?
 
+    /** §10.2: items of the plugins selected for a checker batch. */
+    @Query("SELECT * FROM items WHERE pluginId IN (:pluginIds)")
+    suspend fun getForPlugins(pluginIds: List<String>): List<ItemEntity>
+
     /** "Continue" row on top of the grid (spec §9.3): last opened item. */
     @Query(
         """

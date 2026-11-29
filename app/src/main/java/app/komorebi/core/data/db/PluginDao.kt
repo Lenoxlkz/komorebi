@@ -31,6 +31,17 @@ interface PluginDao {
     @Query("UPDATE plugins SET nextCheckAt = :nextCheckAt WHERE id = :id")
     suspend fun setNextCheckAt(id: String, nextCheckAt: Long)
 
+    /** §10.2 selection: enabled plugins whose check time expired. */
+    @Query(
+        """
+        SELECT * FROM plugins
+        WHERE enabled = 1
+          AND checkerState != 'DISABLED'
+          AND nextCheckAt <= :now
+        """,
+    )
+    suspend fun getDue(now: Long): List<PluginEntity>
+
     @Query("DELETE FROM plugins WHERE id = :id")
     suspend fun deleteById(id: String)
 

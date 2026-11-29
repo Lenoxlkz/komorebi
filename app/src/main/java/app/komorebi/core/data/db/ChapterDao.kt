@@ -20,6 +20,10 @@ interface ChapterDao {
     @Query("SELECT * FROM chapters WHERE itemId = :itemId ORDER BY number DESC")
     fun observeForItem(itemId: Long): Flow<List<ChapterEntity>>
 
+    /** Diff base for the checker (spec §10.4). */
+    @Query("SELECT * FROM chapters WHERE itemId = :itemId")
+    suspend fun getForItem(itemId: Long): List<ChapterEntity>
+
     /** Items without unseen chapters are simply absent from the result. */
     @Query(
         "SELECT itemId AS itemId, COUNT(*) AS count FROM chapters WHERE seen = 0 GROUP BY itemId",
