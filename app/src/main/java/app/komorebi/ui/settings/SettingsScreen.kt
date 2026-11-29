@@ -53,6 +53,14 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
     )
     val wifiOnly by app.prefs.wifiOnly.collectAsState(initial = true)
 
+    // §7.4 (issue #15): the plugin repo the browser reads; third-party URLs
+    // are allowed behind an explicit warning. Hoisted so the dialog below
+    // shares state with the section rendered inside the Scaffold.
+    val currentRepoUrl by app.prefs.repoUrl.collectAsState(initial = null)
+    val resolvedRepoUrl = currentRepoUrl?.takeIf { it.isNotBlank() } ?: OfficialRepo.INDEX_URL
+    val isOfficial = resolvedRepoUrl == OfficialRepo.INDEX_URL
+    var showThirdPartyDialog by remember { mutableStateOf(false) }
+
     fun applySchedule(hours: Long, wifi: Boolean) {
         // Persist first, then reschedule — UPDATE policy replaces the job.
         scope.launch {
@@ -124,14 +132,7 @@ fun SettingsScreen(modifier: Modifier = Modifier) {
                 )
             }
 
-            // §7.4 (issue #15): the plugin repo the browser reads; third-party
-            // URLs are allowed behind an explicit warning.
-            val currentRepoUrl by app.prefs.repoUrl.collectAsState(initial = null)
-            val resolvedRepoUrl = currentRepoUrl?.takeIf { it.isNotBlank() }
-                ?: OfficialRepo.INDEX_URL
-            val isOfficial = resolvedRepoUrl == OfficialRepo.INDEX_URL
-            var showThirdPartyDialog by remember { mutableStateOf(false) }
-
+            // §7.4 (issue #15): repo section renders with the hoisted state.
             Text(
                 text = "Repositorio de plugins",
                 style = MaterialTheme.typography.titleSmall,
