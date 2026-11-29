@@ -15,7 +15,9 @@ class PluginProfiles(private val runtime: WebKitRuntime) {
     val multiProfileSupported: Boolean
         get() = runtime.isSupported(WebViewFeature.MULTI_PROFILE)
 
-    fun profileName(pluginId: String): String = "plugin_$pluginId"
+    companion object {
+        fun profileName(pluginId: String): String = "plugin_$pluginId"
+    }
 
     /** Must run before anything else touches the WebView (setProfile contract). */
     fun attach(webView: WebView, pluginId: String) {

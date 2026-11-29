@@ -5,6 +5,7 @@ import androidx.work.Configuration
 import app.komorebi.core.checker.CheckerWorker
 import app.komorebi.core.data.db.AppDatabase
 import app.komorebi.core.data.prefs.KomorebiPrefs
+import app.komorebi.core.web.WebEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -30,6 +31,9 @@ class KomorebiApplication :
 
     override fun onCreate() {
         super.onCreate()
+        // §8.5/§14 (#20): WebView startup in the background while the user
+        // is still on the native library — first site opens fast. Idempotent.
+        WebEngine.prewarm(this)
         CoroutineScope(Dispatchers.Default).launch {
             CheckerWorker.schedule(
                 this@KomorebiApplication,

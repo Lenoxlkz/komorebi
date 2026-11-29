@@ -5,6 +5,10 @@ import android.webkit.CookieManager
 import android.webkit.WebSettings
 import android.webkit.WebView
 import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.PrefetchException
+import androidx.webkit.PrerenderException
+import androidx.webkit.PrerenderOperationCallback
+import androidx.webkit.Profile
 import androidx.webkit.ProfileStore
 import androidx.webkit.ScriptHandler
 import androidx.webkit.UserAgentMetadata
@@ -12,6 +16,7 @@ import androidx.webkit.WebMessageCompat
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
+import androidx.webkit.WebViewOutcomeReceiver
 
 /**
  * Thin seam over the androidx.webkit compat APIs (spec §8.1). Everything that
@@ -49,6 +54,18 @@ interface WebKitRuntime {
             replyProxy: JavaScriptReplyProxy,
         ) -> Unit,
     )
+
+    /** §8.5 (#20): warm DNS+TCP+TLS to the origin on the plugin profile. False = unsupported. */
+    fun enqueuePreconnect(profileName: String, url: String): Boolean
+
+    /** §8.5 (#20): fetch the document into the profile cache. False = unsupported. */
+    fun prefetchUrl(profileName: String, url: String): Boolean
+
+    /** §8.5 (#20): favicon downloads are never needed here (DOWNLOAD_FAVICONS_ENABLED). */
+    fun setDownloadFaviconsEnabled(settings: WebSettings, enabled: Boolean)
+
+    /** §8.5 (#20): prerender `url` on this WebView (PRERENDER_WITH_URL) — fire-and-forget. */
+    fun prerenderUrl(webView: WebView, url: String)
 
     fun setAlgorithmicDarkeningAllowed(settings: WebSettings, allow: Boolean)
 
@@ -120,6 +137,52 @@ class AndroidWebKitRuntime : WebKitRuntime {
                     replyProxy,
                 ->
                 onMessage(view, message, sourceOrigin, isMainFrame, replyProxy)
+            },
+        )
+    }
+
+    @androidx.annotation.OptIn(Profile.ExperimentalPreconnect::class)
+    override fun enqueuePreconnect(profileName: String, url: String): Boolean {
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.ENQUEUE_PRECONNECT)) return false
+        return runCatching {
+            ProfileStore.getInstance().getOrCreateProfile(profileName).enqueuePreconnect(url)
+            true
+        }.getOrDefault(false)
+    }
+
+    @androidx.annotation.OptIn(Profile.ExperimentalUrlPrefetch::class)
+    @Suppress("DEPRECATION")
+    override fun prefetchUrl(profileName: String, url: String): Boolean {
+        // Mid-rename in webkit 1.17/1.18 (the replacement has the same name);
+        // this variant exists, works, and degrades to a normal load if unused.
+        if (!WebViewFeature.isFeatureSupported(WebViewFeature.PROFILE_URL_PREFETCH)) return false
+        return runCatching {
+            ProfileStore.getInstance()
+                .getOrCreateProfile(profileName)
+                .prefetchUrlAsync(
+                    url,
+                    null,
+                    null,
+                    WebViewOutcomeReceiver<Void?, PrefetchException?> { _ -> },
+                )
+            true
+        }.getOrDefault(false)
+    }
+
+    override fun setDownloadFaviconsEnabled(settings: WebSettings, enabled: Boolean) {
+        WebSettingsCompat.setDownloadFaviconsEnabled(settings, enabled)
+    }
+
+    @androidx.annotation.OptIn(Profile.ExperimentalUrlPrefetch::class)
+    override fun prerenderUrl(webView: WebView, url: String) {
+        WebViewCompat.prerenderUrlAsync(
+            webView,
+            url,
+            null,
+            webView.context.mainExecutor,
+            object : PrerenderOperationCallback {
+                override fun onPrerenderActivated() = Unit
+                override fun onError(exception: PrerenderException) = Unit
             },
         )
     }

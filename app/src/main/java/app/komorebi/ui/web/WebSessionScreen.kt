@@ -36,9 +36,11 @@ import app.komorebi.core.data.SaveFromSite
 import app.komorebi.core.data.db.PluginEntity
 import app.komorebi.core.data.pluginTypeToItemType
 import app.komorebi.core.plugin.PluginSettings
+import app.komorebi.core.reader.ReaderPrewarmer
 import app.komorebi.core.web.BridgeDispatcher
 import app.komorebi.core.web.DetailPayload
 import app.komorebi.core.web.SessionSetup
+import app.komorebi.core.web.WebEngine
 import app.komorebi.core.web.WebSession
 import kotlinx.coroutines.launch
 
@@ -134,8 +136,17 @@ fun WebSessionScreen(
             onBack()
         }
     }
+    // §8.5/#20: opening a site preconnects + prefetches the entry document
+    // on the plugin profile — the visible session lands on a warm origin.
+    LaunchedEffect(pluginId, url) {
+        WebEngine.onSiteOpened(pluginId, url)
+    }
     DisposableEffect(session) {
-        onDispose { session.destroy() }
+        onDispose {
+            // §14: exiting the site frees the warm cache too — destroy on exit.
+            ReaderPrewarmer.destroyWarm()
+            session.destroy()
+        }
     }
 
     // Opening a saved item counts as "last opened" (§6: honest last-open data).

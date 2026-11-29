@@ -109,6 +109,23 @@ class WebSession(
         return true
     }
 
+    /**
+     * §8.5 (#20): real prerender of the next chapter on THIS WebView —
+     * `PRERENDER_WITH_URL`; when the session later navigates there, the
+     * prerendered page matches and swaps in. False (honest) when the
+     * feature is missing or the session is gone: the caller falls back to
+     * the session-warm path. Fire-and-forget; unmatched prerenders
+     * degrade to a normal load.
+     */
+    fun prerender(url: String): Boolean {
+        if (destroyed) return false
+        if (!runtime.isSupported(WebViewFeature.PRERENDER_WITH_URL)) return false
+        return runCatching {
+            runtime.prerenderUrl(webView, url)
+            true
+        }.getOrDefault(false)
+    }
+
     /** §8.2: flush persistent cookies when the session pauses or ends. */
     fun onPause() {
         profiles.flushCookies(pluginId)
@@ -162,6 +179,11 @@ class WebSession(
         }
         if (runtime.isSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             runtime.setAlgorithmicDarkeningAllowed(web.settings, true)
+        }
+        // §8.5 (#20): the generic bookmark builds its favicon URL itself
+        // (§9.4) — WebView favicon downloads are pure memory/bandwidth waste.
+        if (runtime.isSupported(WebViewFeature.DOWNLOAD_FAVICONS_ENABLED)) {
+            runtime.setDownloadFaviconsEnabled(web.settings, false)
         }
         // §8.2: client hints stay consistent with the sanitized UA — rebuild
         // the metadata (immutable class) keeping every field, forcing the

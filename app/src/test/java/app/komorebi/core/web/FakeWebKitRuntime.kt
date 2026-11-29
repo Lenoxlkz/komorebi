@@ -65,9 +65,16 @@ class FakeWebKitRuntime(
     val evaluatedScripts = mutableListOf<Pair<WebView, String>>()
     val deletedProfiles = mutableListOf<String>()
     var deleteProfileResult = true
+    val preconnectCalls = mutableListOf<Pair<String, String>>()
+    val prefetchCalls = mutableListOf<Pair<String, String>>()
+    val faviconCalls = mutableListOf<Boolean>()
+    val prerenderCalls = mutableListOf<Pair<WebView, String>>()
 
     fun without(vararg features: String): FakeWebKitRuntime =
         FakeWebKitRuntime(supported - features.toSet())
+
+    fun with(vararg features: String): FakeWebKitRuntime =
+        FakeWebKitRuntime(supported + features.toSet())
 
     override fun isSupported(feature: String): Boolean = feature in supported
 
@@ -118,6 +125,26 @@ class FakeWebKitRuntime(
     ) {
         bridgeCalls.add(jsObjectName to allowedOriginRules)
         bridgeListener = onMessage
+    }
+
+    override fun enqueuePreconnect(profileName: String, url: String): Boolean {
+        if (!isSupported(WebViewFeature.ENQUEUE_PRECONNECT)) return false
+        preconnectCalls.add(profileName to url)
+        return true
+    }
+
+    override fun prefetchUrl(profileName: String, url: String): Boolean {
+        if (!isSupported(WebViewFeature.PROFILE_URL_PREFETCH)) return false
+        prefetchCalls.add(profileName to url)
+        return true
+    }
+
+    override fun setDownloadFaviconsEnabled(settings: WebSettings, enabled: Boolean) {
+        faviconCalls.add(enabled)
+    }
+
+    override fun prerenderUrl(webView: WebView, url: String) {
+        prerenderCalls.add(webView to url)
     }
 
     override fun setAlgorithmicDarkeningAllowed(settings: WebSettings, allow: Boolean) {

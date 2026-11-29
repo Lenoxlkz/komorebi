@@ -10,14 +10,19 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /**
- * §8.5 prerenderNext (§7.2, issue #18): when the plugin defines the
- * next-chapter selector and extraction found its link, warm the next
- * chapter with a throwaway session — DNS, TLS, cookies and the injected
- * script land hot before the user gets there. webkit 1.18 exposes no stable
- * cross-URL prerender API in this project's feature set, so this is the
- * honest wiring; the session always dies (timeout or page finish).
+ * §8.5 prerenderNext (§7.2, #18/#20): the session-warm fallback for the
+ * next chapter — used when the real `PRERENDER_WITH_URL` prerender (via
+ * [app.komorebi.core.reader.ReaderLoader.prerenderNext]) is unavailable on
+ * this WebView (§15.3 feature checks). This throwaway session IS the
+ * spec's "1 cached WebView": at most one lives at a time (a new warm
+ * destroys the previous), and it dies on timeout, page finish, site exit
+ * or `onTrimMemory` — memory stays bounded (§14).
  */
 object ReaderPrewarmer {
+
+    /** The cached warm session — max 1 (§14: "1 active WebView + 1 cached"). */
+    @Volatile
+    private var warmSession: WebSession? = null
 
     /** null = nothing to warm (no selector or no link) — a decision, not an error. */
     fun warmNextChapter(
@@ -29,6 +34,7 @@ object ReaderPrewarmer {
         timeoutMillis: Long = DEFAULT_TIMEOUT_MILLIS,
     ): Job? {
         if (setup.prerenderNext == null || url == null) return null
+        destroyWarm() // the cache holds ONE warm session, never two (§14)
         return scope.launch(Dispatchers.Main) {
             val session = WebSession(
                 context = context,
@@ -39,17 +45,37 @@ object ReaderPrewarmer {
                 userAgent = setup.userAgent,
                 blockPatterns = setup.block,
             )
+            warmSession = session
             val timeout = launch {
                 delay(timeoutMillis)
-                session.destroy()
+                destroyWarm()
             }
             session.onPageFinished = { _ ->
                 timeout.cancel()
-                session.destroy()
+                destroyWarm()
             }
             session.load(url)
         }
     }
+
+    /** Test-visible: is a warm session in the cache right now? */
+    internal val warmSessionActive: Boolean
+        get() = warmSession != null
+
+    /** Site exit or reader teardown: the cache goes with it (destroy on exit). */
+    fun destroyWarm() {
+        warmSession?.let { session ->
+            warmSession = null
+            runCatching { session.destroy() }
+        }
+    }
+
+    /** §14: memory pressure frees the cache — the active WebView stays. */
+    fun trimMemory(level: Int) {
+        if (level >= TRIM_DESTROY_LEVEL) destroyWarm()
+    }
+
+    const val TRIM_DESTROY_LEVEL = 5 // TRIM_MEMORY_RUNNING_LOW
 
     const val DEFAULT_TIMEOUT_MILLIS = 15_000L
 }

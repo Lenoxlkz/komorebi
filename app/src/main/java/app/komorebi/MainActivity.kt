@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.komorebi.core.checker.UpdateNotifier
+import app.komorebi.core.reader.ReaderPrewarmer
 import app.komorebi.ui.KomorebiApp
 import app.komorebi.ui.theme.KomorebiTheme
 
@@ -43,6 +44,13 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         readLaunchExtras(intent)
+    }
+
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        // §14/#20: under memory pressure the cached WebView goes first —
+        // the active session keeps working, nothing the user sees dies.
+        ReaderPrewarmer.trimMemory(level)
     }
 
     private fun readLaunchExtras(intent: Intent?) {

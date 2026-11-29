@@ -44,6 +44,18 @@ class ReaderLoader(
         data object Failed : State
     }
 
+    /** The extraction session while [load] is collecting — for prerender (§8.5). */
+    @Volatile
+    private var activeSession: WebSession? = null
+
+    /**
+     * §8.5 (#20): prerender the next chapter on the ACTIVE extraction
+     * WebView — when the reader paginates there, the page swaps in already
+     * rendered. False when the feature is missing → the caller falls back
+     * to [ReaderPrewarmer]'s session-warm path.
+     */
+    fun prerenderNext(url: String): Boolean = activeSession?.prerender(url) ?: false
+
     /** One-shot: cold flow, session dies with the collector (cancellation-safe). */
     fun load(): Flow<State> = callbackFlow {
         // §7.3/§12: a disabled plugin keeps no bridge → no extraction → Level 0.
@@ -83,7 +95,7 @@ class ReaderLoader(
             },
         )
 
-        val activeSession = WebSession(
+        val created = WebSession(
             context = context,
             pluginId = pluginId,
             matches = setup.matches,
@@ -94,21 +106,21 @@ class ReaderLoader(
             injectionEnabled = injectionEnabled,
             onBridgeMessage = { message, origin -> dispatcher.onMessage(message, origin) },
         )
-
-        session = activeSession
+        session = created
+        activeSession = created
 
         // Extraction is dispatcher-driven: every finished page load gets a
         // settle beat for lazy images, then the app triggers the extractor.
-        activeSession.onPageFinished = { _ ->
+        created.onPageFinished = { _ ->
             lastAdvanceAt = SystemClock.elapsedRealtime()
             launch {
                 delay(settleMillis)
-                activeSession.evaluate(EXTRACT_TRIGGER)
+                created.evaluate(EXTRACT_TRIGGER)
             }
         }
 
         trySend(State.Extracting)
-        activeSession.load(startUrl)
+        created.load(startUrl)
 
         // Watchdog: extraction must make progress within the per-page budget,
         // otherwise finish honestly with what accumulated so far.
@@ -129,7 +141,12 @@ class ReaderLoader(
             }
         }
 
-        awaitClose { activeSession.destroy() }
+        awaitClose {
+            activeSession = null
+            // §14: reader teardown frees the warm cache too.
+            ReaderPrewarmer.destroyWarm()
+            created.destroy()
+        }
     }
 
     companion object {

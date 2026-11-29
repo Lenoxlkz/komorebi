@@ -9,6 +9,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
@@ -57,6 +58,49 @@ class ReaderPrewarmerTest {
                 scope = CoroutineScope(Dispatchers.Unconfined),
             ),
         )
+    }
+
+    @Test
+    fun aNewWarmReplacesTheCachedOne() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.Unconfined)
+        ReaderPrewarmer.warmNextChapter(
+            context = context(),
+            pluginId = "sitio-x",
+            setup = setup(prerenderNext = "a.next-chapter@href"),
+            url = "https://sitiox.com/ch/2",
+            scope = scope,
+        )
+        assertTrue(ReaderPrewarmer.warmSessionActive)
+        // §14: the cache holds ONE warm session — a new warm frees the old.
+        ReaderPrewarmer.warmNextChapter(
+            context = context(),
+            pluginId = "sitio-x",
+            setup = setup(prerenderNext = "a.next-chapter@href"),
+            url = "https://sitiox.com/ch/3",
+            scope = scope,
+        )
+        assertTrue(ReaderPrewarmer.warmSessionActive)
+        ReaderPrewarmer.destroyWarm()
+        assertFalse(ReaderPrewarmer.warmSessionActive)
+        ReaderPrewarmer.destroyWarm() // idempotent
+        assertFalse(ReaderPrewarmer.warmSessionActive)
+    }
+
+    @Test
+    fun trimMemoryFreesTheCacheUnderPressure() = runBlocking {
+        ReaderPrewarmer.warmNextChapter(
+            context = context(),
+            pluginId = "sitio-x",
+            setup = setup(prerenderNext = "a.next-chapter@href"),
+            url = "https://sitiox.com/ch/2",
+            scope = CoroutineScope(Dispatchers.Unconfined),
+        )
+        assertTrue(ReaderPrewarmer.warmSessionActive)
+        // §14: the active WebView survives mild trims; the cache goes first.
+        ReaderPrewarmer.trimMemory(level = 4)
+        assertTrue(ReaderPrewarmer.warmSessionActive)
+        ReaderPrewarmer.trimMemory(level = 5) // TRIM_MEMORY_RUNNING_LOW
+        assertFalse(ReaderPrewarmer.warmSessionActive)
     }
 
     @Test

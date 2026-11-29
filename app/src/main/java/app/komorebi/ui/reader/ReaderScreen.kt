@@ -104,6 +104,16 @@ fun ReaderScreen(
                     onFallbackToWeb(pluginId, url, itemId)
                 }
             }
+            LaunchedEffect(state) {
+                // §8.5/#20: the next chapter arrives warm. Prefer the real
+                // PRERENDER_WITH_URL prerender on the extraction WebView;
+                // without the feature, fall back to the session-warm cache.
+                val ready = state as? ReaderLoader.State.Ready ?: return@LaunchedEffect
+                val next = ready.nextChapterUrl ?: return@LaunchedEffect
+                if (!loader.prerenderNext(next)) {
+                    ReaderPrewarmer.warmNextChapter(context, pluginId, setup, next, scope)
+                }
+            }
             when (val current = state) {
                 ReaderLoader.State.Extracting -> ExtractingView()
                 is ReaderLoader.State.Ready -> PagesView(
@@ -202,10 +212,8 @@ private fun PagesView(
             }
     }
 
-    // §8.5: the next chapter is already warm before the user needs it.
-    LaunchedEffect(nextChapterUrl) {
-        ReaderPrewarmer.warmNextChapter(context, pluginId, setup, nextChapterUrl, scope)
-    }
+    // §8.5/#20: the prerender-or-warm decision lives in the parent (it owns
+    // the loader) — nothing to do here beyond consuming the pages.
 
     Scaffold(
         topBar = {
