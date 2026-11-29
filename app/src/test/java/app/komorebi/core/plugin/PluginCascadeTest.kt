@@ -9,6 +9,7 @@ import app.komorebi.core.data.db.HistoryEntity
 import app.komorebi.core.data.db.ItemEntity
 import app.komorebi.core.data.db.ItemStatus
 import app.komorebi.core.data.db.ItemType
+import app.komorebi.core.data.db.PluginInventory
 import app.komorebi.core.data.db.UpdateEventEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking

@@ -10,7 +10,6 @@ class CheckerSettingsTest {
     private val config = CheckerConfig(
         mode = CheckerConfig.Mode.JSON,
         endpoint = "https://sitiox.com/api/list",
-        listPath = null,
         numberField = "number",
         urlField = "url",
         titleField = "title",
