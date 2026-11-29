@@ -258,7 +258,7 @@ class PluginRepoClientTest {
                 title = "Obra",
                 coverUrl = null,
                 favorite = false,
-                status = ItemStatus.READING,
+                status = ItemStatus.IN_PROGRESS,
                 lastUrl = null,
                 lastPosition = null,
                 totalPages = null,
