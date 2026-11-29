@@ -71,7 +71,9 @@ class FeedGroupingTest {
         val t1 = now.toLocalDate().atStartOfDay(zone).plusHours(1).toInstant().toEpochMilli()
         val t2 = now.toLocalDate().atStartOfDay(zone).plusHours(5).toInstant().toEpochMilli()
 
-        val sections = groupFeedByDay(listOf(row(1, t1), row(2, t2)), now = now)
+        // Room ships the feed newest-first (timestamp DESC); grouping must
+        // not reorder within a day.
+        val sections = groupFeedByDay(listOf(row(2, t2), row(1, t1)), now = now)
 
         assertEquals(1, sections.size)
         assertEquals("Hoy", sections[0].label)
