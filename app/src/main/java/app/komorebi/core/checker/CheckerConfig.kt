@@ -1,7 +1,7 @@
 package app.komorebi.core.checker
 
-import java.net.URLEncoder
 import org.json.JSONObject
+import java.net.URLEncoder
 
 /**
  * Declarative checker configuration (spec §10.1, §7.2). Lives in the plugin

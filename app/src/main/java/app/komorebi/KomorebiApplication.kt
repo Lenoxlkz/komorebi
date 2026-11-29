@@ -18,7 +18,9 @@ import kotlinx.coroutines.launch
  * (`Configuration.Provider` — the manifest initializer is removed), which
  * also keeps Robolectric tests free of eager WorkManager setup.
  */
-class KomorebiApplication : Application(), Configuration.Provider {
+class KomorebiApplication :
+    Application(),
+    Configuration.Provider {
 
     override val workManagerConfiguration: Configuration
         get() = Configuration.Builder().build()
