@@ -95,7 +95,7 @@ fun PluginSettingsDialog(
                     SettingsSection("Estado") {
                         ToggleRow(
                             title = "Plugin activo",
-                            subtitle = "Desactivar no borra datos: no se inyecta ni se revisan novedades (§7.3)",
+                            subtitle = "Desactivar no borra datos: sin inyección ni revisiones (§7.3)",
                             checked = plugin.enabled,
                             onChange = onToggleEnabled,
                         )
@@ -110,7 +110,9 @@ fun PluginSettingsDialog(
                     SettingsSection("Sesión y red") {
                         ToggleRow(
                             title = "Cookies de terceros",
-                            subtitle = "El manifiesto pide ${if (saved.thirdPartyCookies == null) "el valor por defecto (desactivadas)" else "activarlas"}; este ajuste la sobreescribe",
+                            subtitle = "El manifiesto pide " +
+                                "${if (saved.thirdPartyCookies == null) "el valor por defecto (desactivadas)" else "activarlas"}; " +
+                                "este ajuste la sobreescribe",
                             checked = cookies ?: false,
                             onChange = { cookies = it },
                         )
@@ -138,7 +140,8 @@ fun PluginSettingsDialog(
 
                     SettingsSection("Revisión de novedades") {
                         Text(
-                            text = "Cada cuánto revisar este plugin (sobreescribe el global de 6/12/24 h)",
+                            text = "Cada cuánto revisar este plugin " +
+                                "(sobreescribe el global de 6/12/24 h)",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
@@ -247,6 +250,7 @@ fun PluginSettingsDialog(
 }
 
 /** §9.7 list semantics: the dialog is reachable from every installed card. */
+@Composable
 private fun SettingsSection(
     title: String,
     content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit,
