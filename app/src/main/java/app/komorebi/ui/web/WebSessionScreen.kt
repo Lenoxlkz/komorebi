@@ -56,7 +56,7 @@ fun WebSessionScreen(
     url: String,
     itemId: Long?,
     onBack: () -> Unit,
-    onOpenReader: (pluginId: String, url: String) -> Unit = {},
+    onOpenReader: (pluginId: String, url: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current

@@ -7,6 +7,7 @@ import app.komorebi.core.web.SessionSetup
 import app.komorebi.core.web.WebSession
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.awaitClose
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -61,13 +62,14 @@ class ReaderLoader(
             channel.close()
         }
 
+        var session: WebSession? = null
         val dispatcher = BridgeDispatcher(
             matches = setup.matches,
             onPages = { payload ->
                 when (val decision = pipeline.onPages(payload)) {
                     is ReaderPipeline.Decision.Continue -> {
                         lastAdvanceAt = SystemClock.elapsedRealtime()
-                        session.load(decision.url)
+                        session?.load(decision.url)
                     }
                     is ReaderPipeline.Decision.Complete -> finish(
                         State.Ready(
@@ -81,7 +83,7 @@ class ReaderLoader(
             },
         )
 
-        val session = WebSession(
+        val activeSession = WebSession(
             context = context,
             pluginId = pluginId,
             matches = setup.matches,
@@ -93,18 +95,20 @@ class ReaderLoader(
             onBridgeMessage = { message, origin -> dispatcher.onMessage(message, origin) },
         )
 
+        session = activeSession
+
         // Extraction is dispatcher-driven: every finished page load gets a
         // settle beat for lazy images, then the app triggers the extractor.
-        session.onPageFinished = { _ ->
+        activeSession.onPageFinished = { _ ->
             lastAdvanceAt = SystemClock.elapsedRealtime()
             launch {
                 delay(settleMillis)
-                session.evaluate(EXTRACT_TRIGGER)
+                activeSession.evaluate(EXTRACT_TRIGGER)
             }
         }
 
         trySend(State.Extracting)
-        session.load(startUrl)
+        activeSession.load(startUrl)
 
         // Watchdog: extraction must make progress within the per-page budget,
         // otherwise finish honestly with what accumulated so far.
@@ -125,7 +129,7 @@ class ReaderLoader(
             }
         }
 
-        awaitClose { session.destroy() }
+        awaitClose { activeSession.destroy() }
     }
 
     companion object {

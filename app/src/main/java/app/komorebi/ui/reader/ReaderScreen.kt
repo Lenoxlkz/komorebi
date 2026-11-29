@@ -41,8 +41,8 @@ import app.komorebi.core.reader.ReaderLoader
 import app.komorebi.core.reader.ReaderPrewarmer
 import app.komorebi.core.reader.ReaderProgress
 import app.komorebi.core.web.SessionSetup
-import coil3.AsyncImage
 import coil3.ImageLoader
+import coil3.compose.AsyncImage
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
