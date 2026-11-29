@@ -12,6 +12,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.komorebi.KomorebiApplication
+import app.komorebi.core.plugin.PluginSettings
 import app.komorebi.core.web.AndroidWebKitRuntime
 import app.komorebi.core.web.PluginProfiles
 import kotlinx.coroutines.flow.first
@@ -41,7 +42,9 @@ class CheckerWorker(context: Context, params: WorkerParameters) :
             val manifest =
                 readInstalledManifest(applicationContext, plugin.id) ?: return@mapNotNull null
             val config = CheckerConfig.fromManifest(manifest) ?: return@mapNotNull null
-            CheckerEngine.WorkUnit(item, plugin, config)
+            // §9.7: the per-plugin settings override the manifest cadence.
+            val settings = PluginSettings.fromJson(plugin.settingsJson)
+            CheckerEngine.WorkUnit(item, plugin, withSettings(config, settings))
         }.take(CheckerEngine.DEFAULT_BATCH_CAP)
         if (units.isEmpty()) return Result.success()
 
@@ -112,6 +115,14 @@ fun readInstalledManifest(context: Context, pluginId: String): JSONObject? = run
         File(File(context.filesDir, "plugins"), "$pluginId/manifest.json").readText(),
     )
 }.getOrNull()
+
+/**
+ * §9.7 (issue #16): per-plugin settings override the manifest's cadence.
+ * `null` in the settings means inherit — the manifest value (or the global
+ * schedule downstream) stands.
+ */
+internal fun withSettings(config: CheckerConfig, settings: PluginSettings): CheckerConfig =
+    settings.checkIntervalHours?.let { config.copy(intervalHours = it) } ?: config
 
 /** Composition root for the checker stack (single source of wiring). */
 class CheckerEngineFactory(private val context: Context) {

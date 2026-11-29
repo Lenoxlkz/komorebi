@@ -1,6 +1,7 @@
 package app.komorebi.core.web
 
 import android.content.Context
+import app.komorebi.core.plugin.PluginSettings
 import org.json.JSONObject
 import java.io.File
 
@@ -19,25 +20,40 @@ object SessionSetup {
         val type: String,
         val baseUrl: String,
         val documentScript: String,
+        /** §7.2 manifest blocklist (host globs), enforced per §9.7 adblock. */
+        val block: Set<String> = emptySet(),
+        /** Per-plugin override (§9.7); null = the default sanitized UA. */
+        val userAgent: String? = null,
     )
 
-    fun forPlugin(context: Context, pluginId: String): Config {
+    fun forPlugin(context: Context, pluginId: String, settings: PluginSettings? = null): Config {
         val manifestFile = File(File(context.filesDir, "plugins"), "$pluginId/manifest.json")
         val json = manifestFile.readText()
-        return forManifest(context, json)
+        return forManifest(context, json, settings)
     }
 
-    fun forManifest(context: Context, manifestJson: String): Config {
+    fun forManifest(
+        context: Context,
+        manifestJson: String,
+        settings: PluginSettings? = null,
+    ): Config {
         val manifest = JSONObject(manifestJson)
         val matches = manifest.optJSONArray("matches")
             ?.let { array -> (0 until array.length()).mapNotNull { array.optString(it) } }
             ?.toSet()
             ?: emptySet()
+        val effectiveSettings = settings ?: PluginSettings.DEFAULT
         return Config(
             matches = matches,
-            thirdPartyCookies = manifest.optBoolean("thirdPartyCookies", false),
+            thirdPartyCookies = effectiveSettings.thirdPartyCookies
+                ?: manifest.optBoolean("thirdPartyCookies", false),
             type = manifest.optString("type"),
             baseUrl = manifest.optString("baseUrl"),
+            block = manifest.optJSONArray("block")
+                ?.let { array -> (0 until array.length()).mapNotNull { array.optString(it) } }
+                ?.toSet()
+                ?: emptySet(),
+            userAgent = effectiveSettings.userAgent ?: manifest.optStringOrNull("userAgent"),
             documentScript = DispatcherScript.compose(
                 DispatcherScript.load(context),
                 DispatcherScript.configFor(manifest).toString(),
@@ -45,3 +61,6 @@ object SessionSetup {
         )
     }
 }
+
+private fun JSONObject.optStringOrNull(key: String): String? =
+    if (has(key) && !isNull(key)) optString(key).ifBlank { null } else null

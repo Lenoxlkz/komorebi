@@ -31,6 +31,10 @@ interface PluginDao {
     @Query("UPDATE plugins SET nextCheckAt = :nextCheckAt WHERE id = :id")
     suspend fun setNextCheckAt(id: String, nextCheckAt: Long)
 
+    /** §9.7 per-plugin settings blob (PluginSettings JSON). */
+    @Query("UPDATE plugins SET settingsJson = :settingsJson WHERE id = :id")
+    suspend fun updateSettings(id: String, settingsJson: String)
+
     /** §10.2 selection: enabled plugins whose check time expired. */
     @Query(
         """

@@ -5,12 +5,15 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
+import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.UserAgentMetadata
 import androidx.webkit.WebViewFeature
 import org.json.JSONObject
+import java.io.ByteArrayInputStream
 
 /** Name of the JS object injected by addWebMessageListener (§8.1/§8.3). */
 const val BRIDGE_NAME = "app"
@@ -32,6 +35,13 @@ class WebSession(
     private val matches: Set<String>,
     private val thirdPartyCookies: Boolean = false,
     private val documentScript: String = "",
+    /** §9.7 per-plugin UA override; null keeps the default sanitized UA. */
+    private val userAgent: String? = null,
+    /** §7.2 manifest blocklist (host globs) — active while adblock is on. */
+    private val blockPatterns: Set<String> = emptySet(),
+    private val adblockEnabled: Boolean = true,
+    /** §7.3 disable: no injection, no bridge — the session stays usable. */
+    private val injectionEnabled: Boolean = true,
     private val runtime: WebKitRuntime = AndroidWebKitRuntime(),
     private val profiles: PluginProfiles = PluginProfiles(runtime),
     private val webViewFactory: (Context) -> WebView = { WebView(it) },
@@ -123,8 +133,10 @@ class WebSession(
         profiles.attach(web, pluginId)
         configureSettings(web)
         profiles.configureThirdPartyCookies(web, pluginId, thirdPartyCookies)
-        injectDocumentScript(web)
-        registerBridge(web)
+        if (injectionEnabled) {
+            injectDocumentScript(web)
+            registerBridge(web)
+        }
         web.webViewClient = client
         web.webChromeClient = chromeClient
         return web
@@ -134,7 +146,7 @@ class WebSession(
         with(web.settings) {
             javaScriptEnabled = true // §8.2
             domStorageEnabled = true // §8.2
-            userAgentString = WebUa.sanitize(userAgentString)
+            userAgentString = WebUa.sanitize(userAgent ?: userAgentString)
         }
         if (runtime.isSupported(WebViewFeature.ALGORITHMIC_DARKENING)) {
             runtime.setAlgorithmicDarkeningAllowed(web.settings, true)
@@ -188,7 +200,26 @@ class WebSession(
         }
     }
 
+    /** §9.7 per-plugin adblock decision (extracted for tests). */
+    internal fun shouldBlock(url: Uri): Boolean =
+        adblockEnabled && BlocklistMatcher.matches(blockPatterns, url)
+
     internal inner class KomorebiWebClient : WebViewClient() {
+
+        override fun shouldInterceptRequest(
+            view: WebView,
+            request: WebResourceRequest,
+        ): WebResourceResponse? {
+            // §9.7 per-plugin adblock: manifest blocklist → empty response.
+            if (shouldBlock(request.url)) {
+                return WebResourceResponse(
+                    "text/plain",
+                    "utf-8",
+                    ByteArrayInputStream(ByteArray(0)),
+                )
+            }
+            return null
+        }
 
         override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
             lastUrl = url

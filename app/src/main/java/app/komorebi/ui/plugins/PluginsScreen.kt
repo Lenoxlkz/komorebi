@@ -19,9 +19,13 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -39,6 +43,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
@@ -47,6 +52,8 @@ import app.komorebi.KomorebiApplication
 import app.komorebi.core.data.db.CheckerState
 import app.komorebi.core.data.db.PluginEntity
 import app.komorebi.core.plugin.PluginInstaller
+import app.komorebi.core.web.AndroidWebKitRuntime
+import app.komorebi.core.web.PluginProfiles
 import app.komorebi.core.web.SessionSetup
 import app.komorebi.ui.common.checkerStateLabel
 import coil3.compose.AsyncImage
@@ -75,6 +82,9 @@ fun PluginsScreen(
     var message by remember { mutableStateOf<String?>(null) }
     // §9.7 (issue #15): browse the signed repo from both empty and full states.
     var showRepoBrowser by remember { mutableStateOf(false) }
+    // §9.7 (issue #16): per-plugin settings from each installed card.
+    var showSettingsFor by remember { mutableStateOf<String?>(null) }
+    val profiles = remember { PluginProfiles(AndroidWebKitRuntime()) }
 
     // §9.2/§13: POST_NOTIFICATIONS is requested in context — right here when
     // the user opts a plugin in — never during the tour. Denial keeps the
@@ -188,12 +198,19 @@ fun PluginsScreen(
                             plugin = plugin,
                             notifyEnabled = plugin.id in notifyIds,
                             onNotifyToggle = { on -> toggleNotify(plugin.id, on) },
+                            onOpenSettings = { showSettingsFor = plugin.id },
                             onClick = {
-                                // baseUrl lives in the installed manifest (§8.1).
-                                runCatching {
-                                    SessionSetup.forPlugin(context, plugin.id)
-                                }.getOrNull()
-                                    ?.let { setup -> onOpenPlugin(plugin.id, setup.baseUrl) }
+                                if (!plugin.enabled) {
+                                    // §7.3: disabled = no injection; the site
+                                    // does not open from the card.
+                                    message = "Plugin desactivado: actívalo en sus ajustes"
+                                } else {
+                                    // baseUrl lives in the installed manifest (§8.1).
+                                    runCatching {
+                                        SessionSetup.forPlugin(context, plugin.id)
+                                    }.getOrNull()
+                                        ?.let { setup -> onOpenPlugin(plugin.id, setup.baseUrl) }
+                                }
                             },
                         )
                     }
@@ -205,6 +222,39 @@ fun PluginsScreen(
     if (showRepoBrowser) {
         RepoBrowserDialog(onClose = { showRepoBrowser = false })
     }
+
+    val settingsPlugin = plugins.firstOrNull { it.id == showSettingsFor }
+    if (showSettingsFor != null && settingsPlugin != null) {
+        PluginSettingsDialog(
+            plugin = settingsPlugin,
+            notifyEnabled = settingsPlugin.id in notifyIds,
+            onDismiss = { showSettingsFor = null },
+            onDismissAll = { showSettingsFor = null },
+            onSaveSettings = { settings ->
+                scope.launch {
+                    app.database.pluginDao().updateSettings(settingsPlugin.id, settings.toJson())
+                }
+            },
+            onToggleEnabled = { on ->
+                scope.launch { app.database.pluginDao().setEnabled(settingsPlugin.id, on) }
+            },
+            onToggleNotify = { on -> toggleNotify(settingsPlugin.id, on) },
+            onClearSession = {
+                scope.launch {
+                    profiles.delete(settingsPlugin.id)
+                    message = "Sesión y cookies borradas"
+                }
+            },
+            fetchInventory = { app.database.pluginDao().inventoryFor(settingsPlugin.id) },
+            onDeletePlugin = {
+                scope.launch {
+                    // §7.3/§9.4 full cascade: Room rows + plugin files + web profile.
+                    installer.uninstall(settingsPlugin.id) { id -> profiles.delete(id) }
+                    message = "Plugin eliminado"
+                }
+            },
+        )
+    }
 }
 
 @Composable
@@ -212,6 +262,7 @@ private fun PluginCard(
     plugin: PluginEntity,
     notifyEnabled: Boolean,
     onNotifyToggle: (Boolean) -> Unit,
+    onOpenSettings: () -> Unit,
     onClick: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -222,7 +273,11 @@ private fun PluginCard(
     }
     Card(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(12.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp)
+                // §7.3: a disabled plugin dims but keeps its data visible.
+                .alpha(if (plugin.enabled) 1f else 0.55f),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AsyncImage(
@@ -243,16 +298,25 @@ private fun PluginCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                // §9.7: the list shows the plugin's checker state.
-                Text(
-                    text = checkerStateLabel(plugin.checkerState),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = when (plugin.checkerState) {
-                        CheckerState.OK -> MaterialTheme.colorScheme.primary
-                        CheckerState.UNVERIFIED -> MaterialTheme.colorScheme.tertiary
-                        CheckerState.DISABLED -> MaterialTheme.colorScheme.error
-                    },
-                )
+                // §9.7: the list shows the plugin's checker state (or the
+                // disabled flag, which outranks it).
+                if (!plugin.enabled) {
+                    Text(
+                        text = "Desactivada",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else {
+                    Text(
+                        text = checkerStateLabel(plugin.checkerState),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = when (plugin.checkerState) {
+                            CheckerState.OK -> MaterialTheme.colorScheme.primary
+                            CheckerState.UNVERIFIED -> MaterialTheme.colorScheme.tertiary
+                            CheckerState.DISABLED -> MaterialTheme.colorScheme.error
+                        },
+                    )
+                }
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         text = "Notificar novedades",
@@ -269,6 +333,9 @@ private fun PluginCard(
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.primary,
             )
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Filled.Settings, contentDescription = "Ajustes de ${plugin.name}")
+            }
         }
     }
 }

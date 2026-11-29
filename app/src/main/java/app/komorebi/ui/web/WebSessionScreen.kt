@@ -20,6 +20,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,7 +31,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
 import app.komorebi.KomorebiApplication
 import app.komorebi.core.data.SaveFromSite
+import app.komorebi.core.data.db.PluginEntity
 import app.komorebi.core.data.pluginTypeToItemType
+import app.komorebi.core.plugin.PluginSettings
 import app.komorebi.core.web.BridgeDispatcher
 import app.komorebi.core.web.DetailPayload
 import app.komorebi.core.web.SessionSetup
@@ -60,9 +63,18 @@ fun WebSessionScreen(
     val snackbar = remember { SnackbarHostState() }
 
     // A missing/broken manifest only disables the session — never the app.
-    val setup = remember(pluginId) {
-        runCatching { SessionSetup.forPlugin(context, pluginId) }.getOrNull()
+    // §9.7 (issue #16): per-plugin settings (cookies/UA/adblock) ride on top
+    // of the manifest, and a disabled plugin keeps the session usable but
+    // without injection or bridge (§7.3).
+    val pluginEntity = remember(pluginId) { mutableStateOf<PluginEntity?>(null) }
+    LaunchedEffect(pluginId) {
+        pluginEntity.value = database.pluginDao().getById(pluginId)
     }
+    val settings = pluginEntity.value?.let { PluginSettings.fromJson(it.settingsJson) }
+    val setup = remember(pluginId, settings) {
+        runCatching { SessionSetup.forPlugin(context, pluginId, settings) }.getOrNull()
+    }
+    val injectionEnabled = pluginEntity.value?.enabled ?: true
 
     if (setup == null) {
         Scaffold(topBar = { SessionTopBar(title = pluginId, onBack = onBack) }) { padding ->
@@ -93,13 +105,17 @@ fun WebSessionScreen(
             },
         )
     }
-    val session = remember(pluginId) {
+    val session = remember(pluginId, settings, injectionEnabled) {
         WebSession(
             context = context,
             pluginId = pluginId,
             matches = setup.matches,
             thirdPartyCookies = setup.thirdPartyCookies,
             documentScript = setup.documentScript,
+            userAgent = setup.userAgent,
+            blockPatterns = setup.block,
+            adblockEnabled = settings?.adblock ?: true,
+            injectionEnabled = injectionEnabled,
             onBridgeMessage = { message, origin -> dispatcher.onMessage(message, origin) },
         ).apply {
             onPageFinished = { finishedUrl -> pageUrl = finishedUrl }
@@ -114,7 +130,7 @@ fun WebSessionScreen(
             onBack()
         }
     }
-    DisposableEffect(pluginId) {
+    DisposableEffect(session) {
         onDispose { session.destroy() }
     }
 
@@ -132,10 +148,18 @@ fun WebSessionScreen(
         snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
-            AndroidView(
-                factory = { session.webView },
-                modifier = Modifier.fillMaxSize(),
-            )
+            // Keyed on the session instance: a settings-driven rebuild (or a
+            // renderer-crash recreation path) re-runs the factory and the
+            // initial navigation. The old session dies in DisposableEffect.
+            key(session) {
+                AndroidView(
+                    factory = {
+                        session.load(url)
+                        session.webView
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
             SaveFabOverlay(
                 visible = true, // §9.4: fallback save is always reachable
                 onSave = { showSaveSheet = true },
