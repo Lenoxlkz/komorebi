@@ -31,10 +31,12 @@ class SettingsScreenTest {
 
         compose.setContent { SettingsScreen() }
         compose.onNodeWithText("Ver el tour de nuevo").performClick()
-        compose.runOnIdle { }
-        compose.waitUntil(timeoutMillis = 5_000) { !app.prefs.tourDone.first() }
+        compose.waitForIdle()
 
-        assertFalse(app.prefs.tourDone.first())
+        val flipped = kotlinx.coroutines.withTimeout(5_000) {
+            app.prefs.tourDone.first { !it }
+        }
+        assertFalse(flipped)
         Unit
     }
 }
