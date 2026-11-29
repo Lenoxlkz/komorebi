@@ -78,4 +78,22 @@ class KomorebiPrefsTest {
         prefs.setRepoUrl(null)
         assertNull(prefs.repoUrl.first())
     }
+
+    @Test
+    fun perPluginNotifyOptInDefaultsOffAndRoundTrips() = runTest {
+        val prefs = newPrefs()
+
+        assertFalse(prefs.notifyPluginEnabled("p1").first())
+        assertEquals(emptySet<String>(), prefs.notifyEnabledPluginIds.first())
+
+        prefs.setNotifyPluginEnabled("p1", true)
+        prefs.setNotifyPluginEnabled("p2", false)
+
+        assertTrue(prefs.notifyPluginEnabled("p1").first())
+        assertFalse(prefs.notifyPluginEnabled("p2").first())
+        assertEquals(setOf("p1"), prefs.notifyEnabledPluginIds.first())
+
+        prefs.setNotifyPluginEnabled("p1", false)
+        assertEquals(emptySet<String>(), prefs.notifyEnabledPluginIds.first())
+    }
 }

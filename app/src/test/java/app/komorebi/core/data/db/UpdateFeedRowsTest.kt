@@ -128,6 +128,16 @@ class UpdateFeedRowsTest {
     }
 
     @Test
+    fun getFeedRowsOneShotMatchesObservableFeed() = runTest {
+        seed()
+
+        val rows = db.updateEventDao().getFeedRows()
+
+        assertEquals(2, rows.size)
+        assertEquals(db.updateEventDao().observeFeedRows().first(), rows)
+    }
+
+    @Test
     fun markReadSingleAndAllUpdateRowsAndBadge() = runTest {
         seed()
         val rows = db.updateEventDao().observeFeedRows().first()

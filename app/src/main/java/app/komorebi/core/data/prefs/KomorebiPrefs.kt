@@ -58,6 +58,18 @@ class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
     val notifAppEnabled: Flow<Boolean> =
         dataStore.data.map { it[Keys.NOTIF_APP_ENABLED] ?: false }
 
+    /** Per-plugin notification opt-in (§9.6); default off — it is opt-in. */
+    fun notifyPluginEnabled(pluginId: String): Flow<Boolean> =
+        dataStore.data.map { it[notifyPluginKey(pluginId)] ?: false }
+
+    /** Ids of plugins whose notification opt-in is on (worker gate, §9.6). */
+    val notifyEnabledPluginIds: Flow<Set<String>> = dataStore.data.map { prefs ->
+        prefs.asMap()
+            .filter { (key, value) -> key.name.startsWith("notif_plugin_") && value }
+            .keys.map { it.name.removePrefix("notif_plugin_") }
+            .toSet()
+    }
+
     suspend fun setTourDone(done: Boolean) {
         dataStore.edit { it[Keys.TOUR_DONE] = done }
     }
@@ -93,6 +105,12 @@ class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
     suspend fun setNotifAppEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.NOTIF_APP_ENABLED] = enabled }
     }
+
+    suspend fun setNotifyPluginEnabled(pluginId: String, enabled: Boolean) {
+        dataStore.edit { it[notifyPluginKey(pluginId)] = enabled }
+    }
+
+    private fun notifyPluginKey(pluginId: String) = booleanPreferencesKey("notif_plugin_$pluginId")
 
     companion object {
         const val DEFAULT_GRID_SIZE = 3

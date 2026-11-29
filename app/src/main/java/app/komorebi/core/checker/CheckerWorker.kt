@@ -46,6 +46,17 @@ class CheckerWorker(context: Context, params: WorkerParameters) :
 
         val engine = CheckerEngineFactory(applicationContext).create()
         engine.runBatch(units, app.prefs.checkerIntervalHours.first())
+
+        // §9.6: grouped notifications, opt-in per plugin — the notifier also
+        // gates on POST_NOTIFICATIONS (§13, requested in context, not here).
+        val enabledPlugins = app.prefs.notifyEnabledPluginIds.first()
+        if (enabledPlugins.isNotEmpty()) {
+            val fresh = app.database.updateEventDao().getFeedRows()
+                .filter { !it.read && it.pluginId in enabledPlugins }
+            if (fresh.isNotEmpty()) {
+                UpdateNotifier.post(applicationContext, fresh, enabledPlugins)
+            }
+        }
         return Result.success()
     }
 

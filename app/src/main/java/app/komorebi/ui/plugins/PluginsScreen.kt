@@ -1,5 +1,7 @@
 package app.komorebi.ui.plugins
 
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -24,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -62,10 +65,33 @@ fun PluginsScreen(
     val context = LocalContext.current
     val app = context.applicationContext as KomorebiApplication
     val plugins by app.database.pluginDao().observeAll().collectAsState(initial = emptyList())
+    // §9.6: per-plugin notification opt-in (DataStore, default off).
+    val notifyIds by app.prefs.notifyEnabledPluginIds.collectAsState(initial = emptySet())
     val installer = remember { PluginInstaller(context, app.database) }
     val scope = rememberCoroutineScope()
     val snackbar = remember { SnackbarHostState() }
     var message by remember { mutableStateOf<String?>(null) }
+
+    // §9.2/§13: POST_NOTIFICATIONS is requested in context — right here when
+    // the user opts a plugin in — never during the tour. Denial keeps the
+    // pref; UpdateNotifier's gate simply stays silent until it is granted.
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) message = "Sin permiso de notificaciones: actívalo en Ajustes"
+    }
+
+    fun toggleNotify(pluginId: String, on: Boolean) {
+        if (
+            on &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            context.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) {
+            permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
+        scope.launch { app.prefs.setNotifyPluginEnabled(pluginId, on) }
+    }
 
     val pickZip = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
@@ -140,11 +166,18 @@ fun PluginsScreen(
                         }
                     }
                     items(plugins, key = { it.id }) { plugin ->
-                        PluginCard(plugin = plugin, onClick = {
-                            // baseUrl lives in the installed manifest (§8.1).
-                            runCatching { SessionSetup.forPlugin(context, plugin.id) }.getOrNull()
-                                ?.let { setup -> onOpenPlugin(plugin.id, setup.baseUrl) }
-                        })
+                        PluginCard(
+                            plugin = plugin,
+                            notifyEnabled = plugin.id in notifyIds,
+                            onNotifyToggle = { on -> toggleNotify(plugin.id, on) },
+                            onClick = {
+                                // baseUrl lives in the installed manifest (§8.1).
+                                runCatching {
+                                    SessionSetup.forPlugin(context, plugin.id)
+                                }.getOrNull()
+                                    ?.let { setup -> onOpenPlugin(plugin.id, setup.baseUrl) }
+                            },
+                        )
                     }
                 }
             }
@@ -153,7 +186,12 @@ fun PluginsScreen(
 }
 
 @Composable
-private fun PluginCard(plugin: PluginEntity, onClick: () -> Unit) {
+private fun PluginCard(
+    plugin: PluginEntity,
+    notifyEnabled: Boolean,
+    onNotifyToggle: (Boolean) -> Unit,
+    onClick: () -> Unit,
+) {
     val context = LocalContext.current
     val iconFile = remember(plugin.id) {
         File(File(context.filesDir, "plugins"), plugin.id)
@@ -183,7 +221,17 @@ private fun PluginCard(plugin: PluginEntity, onClick: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = "Notificar novedades",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = notifyEnabled, onCheckedChange = onNotifyToggle)
+                }
             }
+            Spacer(Modifier.width(12.dp))
             Text(
                 text = "Abrir",
                 style = MaterialTheme.typography.labelMedium,

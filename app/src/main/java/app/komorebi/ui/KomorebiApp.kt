@@ -18,6 +18,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -49,10 +50,11 @@ private enum class Destination(val route: String, val label: String, val icon: I
  * App shell: bottom nav over the four main destinations (spec §9.1), with
  * the onboarding tour (#8) as a full-screen overlay until `tour_done` is
  * set. The web session (#10) and the native reader/player (F3) open on top
- * of this shell.
+ * of this shell. `webLaunch` carries a notification tap (§9.6): it navigates
+ * to the item's web session once, then calls back to consume it.
  */
 @Composable
-fun KomorebiApp() {
+fun KomorebiApp(webLaunch: WebLaunch? = null, onWebLaunchConsumed: () -> Unit = {}) {
     val context = LocalContext.current
     val prefs = (context.applicationContext as KomorebiApplication).prefs
     // Initial true: no tour flash for users who already finished it; on a
@@ -66,6 +68,17 @@ fun KomorebiApp() {
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination?.route
+
+    // Notification tap → straight to the item's web session (§9.6 deep-link).
+    LaunchedEffect(webLaunch) {
+        webLaunch?.let { launch ->
+            val itemPart = launch.itemId?.let { "&itemId=$it" }.orEmpty()
+            navController.navigate(
+                "web/${Uri.encode(launch.pluginId)}?url=${Uri.encode(launch.url)}$itemPart",
+            )
+            onWebLaunchConsumed()
+        }
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Scaffold(

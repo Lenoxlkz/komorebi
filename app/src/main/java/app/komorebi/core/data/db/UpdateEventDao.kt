@@ -65,6 +65,25 @@ interface UpdateEventDao {
     )
     fun observeFeedRows(): Flow<List<UpdateFeedRow>>
 
+    /** One-shot variant for the worker's post-run notification pass (§9.6). */
+    @Query(
+        """
+        SELECT e.id AS eventId, e.timestamp AS timestamp, e.read AS read,
+               i.id AS itemId, i.title AS itemTitle, i.coverUrl AS coverUrl,
+               i.pluginId AS pluginId, i.url AS itemUrl, i.lastUrl AS lastUrl,
+               i.type AS itemType,
+               c.id AS chapterId, c.url AS chapterUrl, c.number AS chapterNumber,
+               c.title AS chapterTitle,
+               p.checkerState AS checkerState
+        FROM update_events e
+        INNER JOIN items i ON i.id = e.itemId
+        INNER JOIN chapters c ON c.id = e.chapterId
+        INNER JOIN plugins p ON p.id = i.pluginId
+        ORDER BY e.timestamp DESC
+        """,
+    )
+    suspend fun getFeedRows(): List<UpdateFeedRow>
+
     /** Unread badge on the bottom nav (spec §9.6). */
     @Query("SELECT COUNT(*) FROM update_events WHERE read = 0")
     fun observeUnreadCount(): Flow<Int>
