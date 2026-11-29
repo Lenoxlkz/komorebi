@@ -77,11 +77,12 @@ fun KomorebiApp(webLaunch: WebLaunch? = null, onWebLaunchConsumed: () -> Unit = 
     // §11 (issue #17): one update controller for the whole app — the
     // throttled open-check lives at the root, the manual button in Settings
     // shares it.
+    val updateScope = rememberCoroutineScope()
     val updateController = remember {
         AppUpdateController(
             context = context.applicationContext,
             prefs = prefs,
-            scope = rememberCoroutineScope(),
+            scope = updateScope,
         )
     }
     LaunchedEffect(Unit) { updateController.autoCheckIfDue() }

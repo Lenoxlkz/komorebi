@@ -60,9 +60,9 @@ class AppUpdateDownloader(
             if (total > 0) emit(DownloadProgress(base.coerceAtMost(total), total))
 
             target.parentFile?.mkdirs()
+            var written = base
             java.io.FileOutputStream(target, resumed).use { stream ->
                 val buffer = ByteArray(CHUNK)
-                var written = base
                 body.byteStream().use { input ->
                     while (true) {
                         if (canceled.get()) {
