@@ -1,6 +1,6 @@
 package app.komorebi.ui.web
 
-import androidx.compose.ui.test.assertExists
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -51,9 +51,9 @@ class SaveFromSiteSheetTest {
 
         compose.onNodeWithText("Obra A").assertIsDisplayed()
         compose.onNodeWithText("Página de detalle detectada").assertIsDisplayed()
-        // The button can sit below Robolectric's small viewport — existence
-        // is what the flow needs; performClick works via semantics.
-        compose.onNodeWithText("Guardar").assertExists()
+        // The button can sit below Robolectric's small viewport — presence is
+        // what the flow needs; performClick works via semantics.
+        compose.onAllNodesWithText("Guardar").assertCountEquals(1)
     }
 
     @Test
