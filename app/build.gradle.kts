@@ -77,6 +77,10 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp)
+    // §3 video: Media3 on platform MediaCodec — no native libs (§2).
+    implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
+    implementation(libs.media3.ui)
     implementation(libs.okhttp)
     implementation(libs.androidx.work.runtime)
 

@@ -1,6 +1,7 @@
 package app.komorebi.core.web
 
 import android.content.Context
+import app.komorebi.core.player.VideoRules
 import app.komorebi.core.plugin.PluginSettings
 import app.komorebi.core.reader.ReaderRules
 import org.json.JSONObject
@@ -27,6 +28,8 @@ object SessionSetup {
         val userAgent: String? = null,
         /** §7.2 Level 2 reader rules; null = plugin has no native reader. */
         val readerRules: ReaderRules? = null,
+        /** §7.2 Level 2 video rules; null = plugin has no native player. */
+        val videoRules: VideoRules? = null,
         /** §7.2/§8.5 selector for the next chapter link (prerender). */
         val prerenderNext: String? = null,
     )
@@ -60,6 +63,7 @@ object SessionSetup {
                 ?: emptySet(),
             userAgent = effectiveSettings.userAgent ?: manifest.optStringOrNull("userAgent"),
             readerRules = manifest.optJSONObject("reader")?.let { ReaderRules.fromJson(it) },
+            videoRules = manifest.optJSONObject("video")?.let { VideoRules.fromJson(it) },
             prerenderNext = manifest.optStringOrNull("prerenderNext"),
             documentScript = DispatcherScript.compose(
                 DispatcherScript.load(context),

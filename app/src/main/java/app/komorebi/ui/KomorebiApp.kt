@@ -35,6 +35,7 @@ import androidx.navigation.navArgument
 import app.komorebi.KomorebiApplication
 import app.komorebi.WebLaunch
 import app.komorebi.ui.home.HomeScreen
+import app.komorebi.ui.player.PlayerScreen
 import app.komorebi.ui.plugins.PluginsScreen
 import app.komorebi.ui.reader.ReaderScreen
 import app.komorebi.ui.settings.SettingsScreen
@@ -197,6 +198,11 @@ fun KomorebiApp(webLaunch: WebLaunch? = null, onWebLaunchConsumed: () -> Unit = 
                                 "reader/$pid?url=${Uri.encode(pageUrl)}",
                             )
                         },
+                        onOpenPlayer = { pid, pageUrl ->
+                            navController.navigate(
+                                "player/$pid?url=${Uri.encode(pageUrl)}",
+                            )
+                        },
                     )
                 }
                 composable(
@@ -223,6 +229,36 @@ fun KomorebiApp(webLaunch: WebLaunch? = null, onWebLaunchConsumed: () -> Unit = 
                                 "web/$pid?url=$pageUrl&itemId=${iid ?: -1L}",
                             ) {
                                 popUpTo("reader/{pluginId}?url={url}&itemId={itemId}") {
+                                    inclusive = true
+                                }
+                                launchSingleTop = true
+                            }
+                        },
+                    )
+                }
+                composable(
+                    route = "player/{pluginId}?url={url}&itemId={itemId}",
+                    arguments = listOf(
+                        navArgument("pluginId") { type = NavType.StringType },
+                        navArgument("url") { type = NavType.StringType },
+                        navArgument("itemId") {
+                            type = NavType.LongType
+                            defaultValue = -1L
+                        },
+                    ),
+                ) { entry ->
+                    PlayerScreen(
+                        pluginId = entry.arguments?.getString("pluginId").orEmpty(),
+                        url = Uri.decode(entry.arguments?.getString("url").orEmpty()),
+                        itemId = entry.arguments?.getLong("itemId")?.takeIf { it > 0 },
+                        onBack = { navController.popBackStack() },
+                        onFallbackToWeb = { pid, pageUrl, iid ->
+                            // §12: sniffing failed → the embed session with
+                            // the site's own player replaces this screen.
+                            navController.navigate(
+                                "web/$pid?url=$pageUrl&itemId=${iid ?: -1L}",
+                            ) {
+                                popUpTo("player/{pluginId}?url={url}&itemId={itemId}") {
                                     inclusive = true
                                 }
                                 launchSingleTop = true

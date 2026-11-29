@@ -127,8 +127,45 @@
     });
   };
 
-  /* app → web (§8.3): extractPages answered by the global above;
-     extractVideo stays reserved for #19. */
+  /* Video sniff (§8.3, #19): sniff patterns scanned on src/href/data-src,
+     poll ≈10 s, answer once. Referer from the manifest only (§7.5). */
+  function videoUrl(rules) {
+    if (!rules || !rules.sniff || !rules.sniff.length) return null;
+    var attrs = ["src", "href", "data-src"];
+    var els = queryAll("[src],[href],[data-src]");
+    for (var i = 0; i < els.length; i++) {
+      var el = els[i];
+      for (var a = 0; a < attrs.length; a++) {
+        var raw = el.getAttribute(attrs[a]);
+        if (!raw) continue;
+        raw = raw.trim();
+        if (raw.indexOf("http") !== 0) continue;
+        for (var s = 0; s < rules.sniff.length; s++) {
+          if (raw.indexOf(rules.sniff[s]) >= 0) return abs(raw);
+        }
+      }
+    }
+    return null;
+  }
+
+  window.__komorebiExtractVideo = function () {
+    var rules = cfg.video || null;
+    if (!rules || !isTop) {
+      send("video", { url: null });
+      return;
+    }
+    var tries = 0;
+    var t = setInterval(function () {
+      var url = videoUrl(rules);
+      if (url || ++tries >= 20) {
+        clearInterval(t);
+        send("video", { url: url || null });
+      }
+    }, 500);
+  };
+
+  /* app → web (§8.3): extractPages/extractVideo answered by the globals
+     above. */
   try {
     if (window.app) {
       window.app.onmessage = function (msg) {
@@ -137,6 +174,8 @@
           var m = typeof raw === "string" ? JSON.parse(raw) : raw;
           if (m && m.type === "extractPages") {
             window.__komorebiExtractPages();
+          } else if (m && m.type === "extractVideo") {
+            window.__komorebiExtractVideo();
           }
         } catch (e) { /* not our protocol */ }
       };

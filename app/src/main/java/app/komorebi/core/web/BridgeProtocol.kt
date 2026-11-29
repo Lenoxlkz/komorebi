@@ -41,6 +41,24 @@ data class DetailPayload(
 data class ProgressPayload(val url: String, val position: Double?, val duration: Double?)
 
 /**
+ * `video` payload (§8.3, issue #19): the dispatcher's sniff answer — one
+ * playable URL found on the episode page. The §8.3 table also lists
+ * `headers`, but headers reaching the player come exclusively from the
+ * plugin's `video.referer` config (§7.5: page-supplied headers are
+ * untrusted data, not transport config).
+ */
+data class VideoPayload(val url: String) {
+    companion object {
+        /** null on any schema violation — the message is dropped. */
+        fun from(payload: JSONObject): VideoPayload? {
+            val url = payload.optString("url").trim()
+            if (url.isEmpty() || !url.startsWith("http")) return null
+            return VideoPayload(url = url)
+        }
+    }
+}
+
+/**
  * `pages` payload (§8.3, issue #18): the dispatcher's answer to
  * `extractPages` — this page's image URLs (in DOM order), the next
  * in-chapter pagination link (reader.next) and the next-chapter link

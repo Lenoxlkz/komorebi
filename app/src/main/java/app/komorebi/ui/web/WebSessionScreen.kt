@@ -57,6 +57,7 @@ fun WebSessionScreen(
     itemId: Long?,
     onBack: () -> Unit,
     onOpenReader: (pluginId: String, url: String) -> Unit = { _, _ -> },
+    onOpenPlayer: (pluginId: String, url: String) -> Unit = { _, _ -> },
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -181,6 +182,20 @@ fun WebSessionScreen(
                             .padding(end = 16.dp, bottom = 96.dp),
                     ) {
                         Text("Abrir en el lector")
+                    }
+                }
+            }
+            // §8.3 (issue #19): same overlay pattern for anime plugins with
+            // `video` rules — one tap from the session to the native player.
+            if (setup.videoRules != null && setup.type == "anime" && injectionEnabled) {
+                Box(modifier = Modifier.fillMaxSize()) {
+                    ExtendedFloatingActionButton(
+                        onClick = { onOpenPlayer(pluginId, pageUrl) },
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = 96.dp),
+                    ) {
+                        Text("Abrir en el player")
                     }
                 }
             }

@@ -2,21 +2,24 @@ package app.komorebi.core.web
 
 import android.content.Context
 import android.net.Uri
+import org.json.JSONArray
 import org.json.JSONObject
 
 /**
  * Protocol v1 routing (§8.3): validates origin (plugin `matches` via
  * [OriginMatcher]) and schema (type must be a v1 web→app message), then
- * routes to typed callbacks. `pages` (native reader, issue #18) is routed;
- * `video`/`checkResult` stay registered-but-dropped until #19/F1 layers
- * use them. The app→web stubs (`extractPages`/`extractVideo`) go through
- * [WebSession.postToWeb] or `__komorebiExtractPages()` via evaluate.
+ * routes to typed callbacks. `pages` (native reader, #18) and `video`
+ * (native player, #19) are routed; `checkResult` stays
+ * registered-but-dropped until the checker layer uses it. The app→web
+ * stubs (`extractPages`/`extractVideo`) go through [WebSession.postToWeb]
+ * or the `__komorebiExtract…()` globals via evaluate.
  */
 class BridgeDispatcher(
     private val matches: Set<String>,
     private val onDetailDetected: (DetailPayload) -> Unit = {},
     private val onProgress: (ProgressPayload) -> Unit = {},
     private val onPages: (PagesPayload) -> Unit = {},
+    private val onVideo: (VideoPayload) -> Unit = {},
 ) {
 
     /** Returns true when the message reached a handler. */
@@ -37,6 +40,11 @@ class BridgeDispatcher(
             BridgeProtocol.PAGES -> {
                 val pages = PagesPayload.from(message.payload) ?: return false
                 onPages(pages)
+                true
+            }
+            BridgeProtocol.VIDEO -> {
+                val video = VideoPayload.from(message.payload) ?: return false
+                onVideo(video)
                 true
             }
             else -> false
@@ -109,6 +117,20 @@ object DispatcherScript {
             if (reader.length() > 0) config.put("reader", reader)
         }
         config.putOpt("prerenderNext", manifest.optString("prerenderNext").ifEmpty { null })
+        // §7.2 Level 2 video rules (issue #19): sniff substrings for episode
+        // pages + the referer the CDN expects (config, never page data).
+        manifest.optJSONObject("video")?.let { source ->
+            val video = JSONObject()
+            val sniff = source.optJSONArray("sniff")
+                ?.let { array ->
+                    (0 until array.length())
+                        .mapNotNull { array.optString(it).ifBlank { null } }
+                }
+                ?.takeIf { it.isNotEmpty() }
+            sniff?.let { video.put("sniff", JSONArray(it)) }
+            video.putOpt("referer", source.optString("referer").ifEmpty { null })
+            if (video.length() > 0) config.put("video", video)
+        }
         return config
     }
 }
