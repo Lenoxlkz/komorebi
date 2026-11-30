@@ -23,6 +23,14 @@ interface CategoryDao {
     @Query("SELECT * FROM categories ORDER BY sortOrder ASC")
     fun observeAll(): Flow<List<CategoryEntity>>
 
+    /** §9.8 (#21): snapshot for the backup export. */
+    @Query("SELECT * FROM categories ORDER BY sortOrder ASC")
+    suspend fun all(): List<CategoryEntity>
+
+    /** §9.8 (#21): every item↔category assignment in one query (export). */
+    @Query("SELECT * FROM item_category_cross_ref")
+    suspend fun allAssignments(): List<ItemCategoryCrossRefEntity>
+
     @Query("DELETE FROM categories WHERE id = :id")
     suspend fun deleteById(id: Long)
 

@@ -22,6 +22,10 @@ interface PluginDao {
     @Query("SELECT * FROM plugins WHERE id = :id")
     suspend fun getById(id: String): PluginEntity?
 
+    /** §9.8 (#21): id+version+repo refs for the backup export. */
+    @Query("SELECT * FROM plugins ORDER BY id ASC")
+    suspend fun all(): List<PluginEntity>
+
     @Query("UPDATE plugins SET enabled = :enabled WHERE id = :id")
     suspend fun setEnabled(id: String, enabled: Boolean)
 

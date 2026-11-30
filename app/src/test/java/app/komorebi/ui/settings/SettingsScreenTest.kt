@@ -1,6 +1,7 @@
 package app.komorebi.ui.settings
 
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -21,7 +22,7 @@ import org.robolectric.annotation.Config
 class SettingsScreenTest {
 
     @get:Rule
-    val compose = createComposeRule()
+    val compose = createAndroidComposeRule<ComponentActivity>()
 
     @Test
     fun replayButtonClearsTourDoneFlag() = runBlocking {
@@ -38,5 +39,16 @@ class SettingsScreenTest {
         }
         assertFalse(flipped)
         Unit
+    }
+
+    @Test
+    fun backupSectionShowsExportAndRestoreEntries() {
+        compose.setContent { SettingsScreen() }
+        compose.onNodeWithText("Exportar copia de seguridad").assertExists()
+        compose.onNodeWithText("Restaurar copia…").assertExists()
+        compose.onNodeWithText(
+            "Guarda o restaura tu biblioteca en un archivo JSON. " +
+                "La copia NO incluye cookies ni sesiones de los sitios.",
+        ).assertExists()
     }
 }

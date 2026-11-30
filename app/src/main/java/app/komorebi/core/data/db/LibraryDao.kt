@@ -69,4 +69,8 @@ interface LibraryDao {
 
     @Query("SELECT COUNT(*) FROM items")
     suspend fun countAll(): Int
+
+    /** §9.8 (#21): full library snapshot for the backup export. */
+    @Query("SELECT * FROM items ORDER BY addedAt ASC, id ASC")
+    suspend fun all(): List<ItemEntity>
 }

@@ -1,5 +1,8 @@
 package app.komorebi.ui.settings
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,6 +13,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -28,10 +32,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.komorebi.KomorebiApplication
+import app.komorebi.core.backup.BackupException
+import app.komorebi.core.backup.BackupManager
 import app.komorebi.core.checker.CheckerWorker
 import app.komorebi.core.data.prefs.KomorebiPrefs
 import app.komorebi.core.repo.OfficialRepo
 import kotlinx.coroutines.launch
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
 
 /** §10.2 selectable global cadence; the per-plugin manifest can override. */
 private val CHECKER_INTERVALS = listOf(6L, 12L, 24L)
@@ -70,6 +78,68 @@ fun SettingsScreen(modifier: Modifier = Modifier, onCheckForUpdates: () -> Unit 
         }
     }
 
+    // §9.8 (#21): the backup engine shares the app-wide db + prefs.
+    val backupManager = remember {
+        BackupManager(context.applicationContext, app.database, app.prefs)
+    }
+    var backupStatus by remember { mutableStateOf<String?>(null) }
+    var pendingImport by remember { mutableStateOf<Uri?>(null) }
+
+    fun runImport(uri: Uri) {
+        scope.launch {
+            backupStatus = try {
+                val json = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?.decodeToString()
+                    ?: throw IllegalStateException("no se pudo leer el archivo")
+                val result = backupManager.import(json, resolvedRepoUrl)
+                buildString {
+                    append(
+                        "Restaurado: ${result.itemsRestored} títulos, " +
+                            "${result.categoriesRestored} categorías, " +
+                            "${result.chaptersRestored} capítulos",
+                    )
+                    if (result.pluginsReinstalled > 0) {
+                        append(", ${result.pluginsReinstalled} plugins reinstalados")
+                    }
+                    if (result.pluginsFailed.isNotEmpty()) {
+                        append(
+                            ". No se pudieron reinstalar: ${result.pluginsFailed.joinToString()}",
+                        )
+                    }
+                    append('.')
+                }
+            } catch (e: BackupException) {
+                e.message
+            } catch (e: Exception) {
+                "No se pudo restaurar: ${e.message}"
+            }
+        }
+    }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json"),
+    ) { uri ->
+        if (uri != null) {
+            scope.launch {
+                backupStatus = try {
+                    val json = backupManager.export()
+                    context.contentResolver.openOutputStream(uri)?.use {
+                        it.write(json.toByteArray())
+                    }
+                        ?: throw IllegalStateException("no se pudo abrir el destino")
+                    "Copia guardada."
+                } catch (e: Exception) {
+                    "No se pudo exportar: ${e.message}"
+                }
+            }
+        }
+    }
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument(),
+    ) { uri ->
+        pendingImport = uri
+    }
+
     Scaffold(
         modifier = modifier,
         topBar = { TopAppBar(title = { Text("Ajustes") }) },
@@ -86,6 +156,39 @@ fun SettingsScreen(modifier: Modifier = Modifier, onCheckForUpdates: () -> Unit 
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text("Ver el tour de nuevo")
+            }
+
+            // §9.8 (#21): manual backup/restore from Settings → Library.
+            Text(
+                text = "Biblioteca",
+                style = MaterialTheme.typography.titleSmall,
+                modifier = Modifier.padding(top = 24.dp, bottom = 4.dp),
+            )
+            Text(
+                text = "Guarda o restaura tu biblioteca en un archivo JSON. " +
+                    "La copia NO incluye cookies ni sesiones de los sitios.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Button(
+                onClick = { exportLauncher.launch(exportFileName()) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Exportar copia de seguridad")
+            }
+            OutlinedButton(
+                onClick = { importLauncher.launch(arrayOf("application/json")) },
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Text("Restaurar copia…")
+            }
+            backupStatus?.let { status ->
+                Text(
+                    text = status,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
 
             // §11 (issue #17): manual update check — bypasses the 24 h
@@ -177,6 +280,31 @@ fun SettingsScreen(modifier: Modifier = Modifier, onCheckForUpdates: () -> Unit 
         }
     }
 
+    pendingImport?.let { uri ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text("¿Restaurar la copia?") },
+            text = {
+                Text(
+                    "Se añadirán o actualizarán los títulos, categorías y capítulos " +
+                        "guardados, y los plugins que falten se descargarán de nuevo " +
+                        "desde su repositorio. No se borra nada.",
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runImport(uri)
+                    pendingImport = null
+                }) {
+                    Text("Restaurar")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingImport = null }) { Text("Cancelar") }
+            },
+        )
+    }
+
     if (showThirdPartyDialog) {
         ThirdPartyRepoDialog(
             initial = if (resolvedRepoUrl == OfficialRepo.INDEX_URL) "" else resolvedRepoUrl,
@@ -188,6 +316,11 @@ fun SettingsScreen(modifier: Modifier = Modifier, onCheckForUpdates: () -> Unit 
         )
     }
 }
+
+/** Backup files carry the moment they were taken in their name. */
+private fun exportFileName(): String = "komorebi-backup-" +
+    DateTimeFormatter.ofPattern("yyyyMMdd-HHmm").format(LocalDateTime.now()) +
+    ".json"
 
 /**
  * §7.4: adding a third-party repo URL requires the explicit "not signed by

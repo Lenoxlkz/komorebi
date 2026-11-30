@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 /** Appearance theme values (spec §9.8). */
@@ -72,6 +73,34 @@ class KomorebiPrefs(private val dataStore: DataStore<Preferences>) {
             .filter { (key, value) -> key.name.startsWith("notif_plugin_") && value == true }
             .keys.map { it.name.removePrefix("notif_plugin_") }
             .toSet()
+    }
+
+    /**
+     * §9.8 (#21): raw typed snapshot for the backup — JSON-safe values only
+     * (Boolean/Int/Long/String). The codec keeps the declared type with the
+     * name because DataStore keys are type-scoped per name.
+     */
+    suspend fun snapshot(): Map<String, Any> = dataStore.data.first().asMap()
+        .filterValues { it is Boolean || it is Int || it is Long || it is String }
+        .mapKeys { it.key.name }
+
+    /**
+     * §9.8 (#21): restore writes each key with the runtime type it carries;
+     * unknown value types are skipped honestly — a bad key never kills the
+     * whole restore.
+     */
+    suspend fun restore(values: Map<String, Any>) {
+        dataStore.edit { prefs ->
+            values.forEach { (name, value) ->
+                when (value) {
+                    is Boolean -> prefs[booleanPreferencesKey(name)] = value
+                    is Int -> prefs[intPreferencesKey(name)] = value
+                    is Long -> prefs[longPreferencesKey(name)] = value
+                    is String -> prefs[stringPreferencesKey(name)] = value
+                    else -> Unit // §15.3: skip, never crash
+                }
+            }
+        }
     }
 
     suspend fun setTourDone(done: Boolean) {
