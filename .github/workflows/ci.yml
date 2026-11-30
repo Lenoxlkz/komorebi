@@ -98,7 +98,7 @@ jobs:
           {
             echo "Komorebi ${{ steps.apk.outputs.version }} — beta con firma continua (keystore del repo, DECISIONS D-010)."
             echo ""
-            echo "Instalación: descarga `$APK` desde esta misma página e instálalo (permitiendo orígenes desconocidos). Es un .apk firmado, sin zip intermedio."
+            echo "Instalación: descarga komorebi-${{ steps.apk.outputs.version }}.apk desde esta misma página e instálalo (permitiendo orígenes desconocidos). Es un .apk firmado, sin zip intermedio."
             echo ""
             echo "## Peso real (comprimido, spec §2)"
             echo ""
