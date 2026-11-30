@@ -13,6 +13,7 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.URI
 import kotlin.coroutines.resume
 
 /**
@@ -79,7 +80,7 @@ class DomChecker(
                     loadAndExtract(web, pageUrl, script)
                 }
                 if (json == null) continue // §10.5: this page could not be verified
-                results[pageUrl] = parseCandidates(json, config)
+                results[pageUrl] = parseCandidates(json, config, pageUrl)
             }
         } finally {
             profiles.flushCookies(pluginId)
@@ -98,7 +99,11 @@ class DomChecker(
             web.loadUrl(url)
         }
 
-    private fun parseCandidates(json: String, config: CheckerConfig): List<ChapterCandidate> {
+    private fun parseCandidates(
+        json: String,
+        config: CheckerConfig,
+        pageUrl: String,
+    ): List<ChapterCandidate> {
         val array = runCatching { JSONArray(json) }.getOrNull() ?: return emptyList()
         val candidates = mutableListOf<ChapterCandidate>()
         for (i in 0 until array.length()) {
@@ -106,8 +111,25 @@ class DomChecker(
             val url = entry.optString("url").ifBlank { null } ?: continue
             val text = entry.optString("title").ifBlank { null } ?: continue
             val number = CheckerConfig.parseNumber(text, config.numberRegex) ?: continue
-            candidates += ChapterCandidate(number = number, url = url, title = text)
+            // #24: real sites (achymanga) list chapters with relative hrefs
+            // (`/manga/x/capitulo-37`) — resolve against the visited page, or
+            // the notification opens a dead URL.
+            candidates += ChapterCandidate(
+                number = number,
+                url = resolveUrl(pageUrl, url),
+                title = text,
+            )
         }
         return candidates
+    }
+
+    companion object {
+        /**
+         * Resolve a candidate href against the page it was found on. Absolute
+         * hrefs stay untouched; unresolvable junk keeps its raw value — the
+         * checker never crashes on data (§10 honesty).
+         */
+        internal fun resolveUrl(pageUrl: String, url: String): String =
+            runCatching { URI(pageUrl).resolve(url.trim()).toString() }.getOrDefault(url)
     }
 }

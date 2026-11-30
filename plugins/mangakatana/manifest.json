@@ -1,0 +1,27 @@
+{
+  "id": "mangakatana",
+  "name": "MangaKatana",
+  "version": 1,
+  "type": "manga",
+  "lang": "en",
+  "baseUrl": "https://mangakatana.com",
+  "matches": ["https://mangakatana.com/*", "https://*.mangakatana.com/*"],
+  "icon": "icon.webp",
+  "searchUrl": "https://mangakatana.com/?search=%s&search_by=m_name",
+  "detail": {
+    "urlPattern": "^https://mangakatana\\.com/manga/[^/]+$",
+    "title": "h1.heading",
+    "cover": "img[alt='[Cover]']"
+  },
+  "checker": {
+    "mode": "dom",
+    "listSelector": ".chapters a",
+    "intervalHours": 6
+  },
+  "reader": {
+    "images": ".wrap_img img",
+    "lazyAttr": "data-src",
+    "next": "a.nav_button.next"
+  },
+  "prerenderNext": "a.nav_button.next"
+}

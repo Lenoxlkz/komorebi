@@ -1,0 +1,21 @@
+{
+  "id": "achymanga",
+  "name": "AchyManga",
+  "version": 1,
+  "type": "manga",
+  "lang": "es",
+  "baseUrl": "https://achymanga.online",
+  "matches": ["https://achymanga.online/*", "https://*.achymanga.online/*"],
+  "icon": "icon.webp",
+  "searchUrl": "https://achymanga.online/catalogo?q=%s",
+  "detail": {
+    "urlPattern": "^https://achymanga\\.online/manga/[^/]+$",
+    "title": "h1"
+  },
+  "checker": {
+    "mode": "dom",
+    "listSelector": "a[href*='capitulo-']",
+    "intervalHours": 6
+  },
+  "prerenderNext": "link[rel='next']"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "demo",
+  "name": "Demo",
+  "version": 1,
+  "type": "manga",
+  "baseUrl": "https://demo.example",
+  "matches": ["https://demo.example/*"],
+  "icon": "icon.webp"
+}

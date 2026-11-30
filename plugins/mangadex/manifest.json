@@ -1,0 +1,10 @@
+{
+  "id": "mangadex",
+  "name": "MangaDex",
+  "version": 1,
+  "type": "manga",
+  "lang": "en",
+  "baseUrl": "https://mangadex.org",
+  "matches": ["https://mangadex.org/*", "https://*.mangadex.org/*"],
+  "icon": "icon.webp"
+}

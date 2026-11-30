@@ -1,13 +1,40 @@
 {
   "plugins": [
     {
+      "id": "achymanga",
+      "name": "AchyManga",
+      "version": 1,
+      "type": "manga",
+      "url": "https://lenoxlkz.github.io/komorebi/repo/plugins/achymanga-1.zip",
+      "sha256": "de8f5d1dd66c3b7c35e4bb35559aac6dcbe77aef08f8c742d01bbe6ad0c6bf13",
+      "size": 1354
+    },
+    {
       "id": "demo",
-      "name": "DEMO",
+      "name": "Demo",
       "version": 1,
       "type": "manga",
       "url": "https://lenoxlkz.github.io/komorebi/repo/plugins/demo-1.zip",
-      "sha256": "4c3648081e37276b06a099088384460e2a5ff32a7b400a4aa61ea06376e5f57f",
-      "size": "394"
+      "sha256": "d3ee84b4688186063fd9673e4020e3c8de60dd1d13c8da58b406e386762efb54",
+      "size": 974
+    },
+    {
+      "id": "mangadex",
+      "name": "MangaDex",
+      "version": 1,
+      "type": "manga",
+      "url": "https://lenoxlkz.github.io/komorebi/repo/plugins/mangadex-1.zip",
+      "sha256": "b211fd19d6ff2bd9d8c5f9a67a10bdb6c2ad5d93fb9e890417ea8e5a0bee7343",
+      "size": 994
+    },
+    {
+      "id": "mangakatana",
+      "name": "MangaKatana",
+      "version": 1,
+      "type": "manga",
+      "url": "https://lenoxlkz.github.io/komorebi/repo/plugins/mangakatana-1.zip",
+      "sha256": "e8eff50c0b284fafb1d9407efabab90472ae8a8a51490fa668a2c3216780db12",
+      "size": 1195
     }
   ]
 }
