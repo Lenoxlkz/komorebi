@@ -21,12 +21,29 @@ android {
         applicationId = "app.komorebi"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        // #23: 1.0.0 closes the beta — pure numeric tags are the updater's
+        // contract (#17 parses `v1.0.0`; dashes would be ignored).
+        versionCode = 2
+        versionName = "1.0.0"
+    }
+
+    signingConfigs {
+        // Beta signing (#23, DECISIONS D-010): the keystore is committed on
+        // purpose — releases must keep certificate continuity for the
+        // in-app updater (AppUpdateVerifier compares certificates), and a
+        // key that lived only in CI secrets would be lost to a recycled
+        // sandbox. Rotate for production.
+        create("release") {
+            storeFile = rootProject.file("release/komorebi-beta.keystore")
+            storePassword = "komorebi-beta-2026"
+            keyAlias = "komorebi-beta"
+            keyPassword = "komorebi-beta-2026"
+        }
     }
 
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             // Weight budget (spec §2): R8 full mode + resource shrinking (see gradle.properties).
             isMinifyEnabled = true
             isShrinkResources = true
@@ -83,6 +100,8 @@ dependencies {
     implementation(libs.media3.ui)
     implementation(libs.okhttp)
     implementation(libs.androidx.work.runtime)
+    // §2/§14 (#22): installs the baseline profile on device.
+    implementation(libs.androidx.profileinstaller)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 

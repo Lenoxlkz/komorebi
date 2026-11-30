@@ -68,3 +68,17 @@ Decisions are recorded once made and never re-litigated silently. Newest entries
 **Decision:** build on **AGP 9.5.3 + Gradle 9.6.0 + built-in Kotlin**. Only two Kotlin-related plugins stay in the catalog: `org.jetbrains.kotlin.plugin.compose:2.4.21` (adds the Compose compiler and automatically aligns the built-in KGP to 2.4.21) and ktlint 14.2.0. `jvmTarget` is left to its default (mirrors `compileOptions` = 17). `compileSdk = 37.2` (extension minor level 2 — the AAR metadata of compose 1.13 / BOM 2026.11.01 requires ≥ 37.1, AGP recommends 37.2), `targetSdk = 37` (Android 17 base API, spec §3: target = latest stable). Namespace and applicationId: `app.komorebi`. R8 full mode + resource shrinking in release.
 
 **Consequences:** the skeleton sits on the 2026 standard toolchain from day one instead of accumulating an upgrade debt; AGP 10 (removing opt-outs) and AGP 9.6+ (KGP default 2.4.20) are non-events for this project. ktlint compatibility with the built-in Kotlin source sets is verified by CI (#3).
+
+### D-009 — Hand-written startup baseline profile (no macrobenchmark yet)
+
+**Context:** spec §2/§14 demand a baseline profile; real generation needs a macrobenchmark module plus a device or emulator — none exists in this sandbox.
+
+**Decision:** ship a hand-written cold-start profile (`app/src/main/baseline-prof.txt`) covering Application → MainActivity → Compose shell → library render → WebView prewarm, plus `androidx.profileinstaller` to install it on device. Rules that don't resolve are skipped by ART, so the file can only add speed. Macrobenchmark refinement is future work.
+
+### D-010 — Beta keystore committed + release pipeline on tags
+
+**Context:** releases must be signed with a *stable* key: the in-app updater (#17) compares signing certificates between installed and downloaded APK, and the CI artifact was an unsigned APK inside a zip — Android's installer rejected it as an invalid package.
+
+**Decision:** generate a self-signed beta keystore and **commit it** (`release/komorebi-beta.keystore`, passwords in `app/build.gradle.kts`) so signature continuity survives CI-only secrets and recycled sandboxes alike. CI publishes on `v*` tags: signed `assembleRelease` → GitHub Release with `komorebi-<version>.apk` + `.sha256` attached directly — no zip, installable.
+
+**Consequences:** anyone can sign a build of this beta as "official" — acceptable for a beta; rotate the key before any production-grade distribution.

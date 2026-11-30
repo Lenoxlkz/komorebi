@@ -18,17 +18,20 @@ captures/
 .cxx/
 local.properties
 
-# Signing
+# Signing — the beta keystore is committed on purpose (DECISIONS D-010):
+# releases must keep certificate continuity for the in-app updater
+# (AppUpdateVerifier compares certificates), and a key that lived only in
+# CI secrets would be lost to a recycled sandbox. Rotate for production.
 *.jks
 *.keystore
 keystore.properties
+!release/komorebi-beta.keystore
 
 # Output
 *.apk
 *.aab
 *.ap_
 *.aab.meta
-release/
 outputs/logs/
 
 # Logs / crash dumps

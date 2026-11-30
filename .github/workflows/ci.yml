@@ -3,6 +3,7 @@ name: CI
 on:
   push:
     branches: [main]
+    tags: ["v*"]
   pull_request:
     branches: [main]
 
@@ -50,3 +51,59 @@ jobs:
             app/build/outputs/apk/release/*.apk
             app/schemas/**/*.json
           if-no-files-found: error
+
+  # Beta exit (#23): a `v*` tag publishes a SIGNED, installable APK on the
+  # GitHub Release itself — downloading it from the release page gives a
+  # real .apk, not an Actions-artifact zip wrapping an unsigned build.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17 (AGP default)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Build signed release APK (beta keystore, DECISIONS D-010)
+        run: ./gradlew assembleRelease --stacktrace
+
+      - name: Name the APK after the tag + digest it (#17 contract)
+        id: apk
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          APK_IN=$(ls app/build/outputs/apk/release/*.apk | head -n1)
+          APK_OUT="komorebi-${TAG}.apk"
+          cp "$APK_IN" "$APK_OUT"
+          sha256sum "$APK_OUT" | awk '{print $1}' > "${APK_OUT}.sha256"
+          echo "apk=$APK_OUT" >> "$GITHUB_OUTPUT"
+          echo "version=$TAG" >> "$GITHUB_OUTPUT"
+
+      - name: Weight audit of the shipped APK (#22, spec §2)
+        run: python3 tools/audit/apk_weight.py "${{ steps.apk.outputs.apk }}" | tee audit-table.md
+
+      - name: Create the GitHub Release with the APK attached directly
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK="${{ steps.apk.outputs.apk }}"
+          DIGEST=$(cat "${APK}.sha256")
+          {
+            echo "Komorebi ${{ steps.apk.outputs.version }} — beta con firma continua (keystore del repo, DECISIONS D-010)."
+            echo ""
+            echo "Instalación: descarga `$APK` desde esta misma página e instálalo (permitiendo orígenes desconocidos). Es un .apk firmado, sin zip intermedio."
+            echo ""
+            echo "## Peso real (comprimido, spec §2)"
+            echo ""
+            cat audit-table.md
+            echo ""
+            echo "sha256: $DIGEST"
+          } > release-notes.md
+          gh release create "$GITHUB_REF_NAME" --title "Komorebi ${{ steps.apk.outputs.version }}" --notes-file release-notes.md "$APK" "${APK}.sha256"

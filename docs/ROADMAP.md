@@ -59,6 +59,7 @@ Work is organized in four phases, each managed as a GitHub **milestone**. Every 
 - #20 — Web engine perf — prewarm, preconnect, prerender
 - #21 — Backup / restore
 - #22 — Weight budget audit + baseline profile
+- #23 — Beta exit: signed installable release (v1.0.0) via GitHub Releases
 
 ---
 
@@ -70,3 +71,7 @@ Work is organized in four phases, each managed as a GitHub **milestone**. Every 
 | 1 | Cosmetic CSS/JS from the plugin | text | rule is ignored, stays at Level 0 |
 | 2 | Extraction → native Compose+Coil reader / Media3+HLS player | selectors | falls back to Level 0 automatically |
 | Checker | New-chapter feed | selectors/endpoint | "unverified"; opening the item keeps working |
+
+## Status: green zone (continuous development)
+
+The beta is complete: all four phases (F0–F3, issues #2–#23) are done, `v1.0.0` ships as a signed installable release, and the project moves to incremental work — new issues, small releases, same gates (spec §2/§14 always on: weight budget, degradation contract, honest docs).

@@ -1,0 +1,23 @@
+# Startup baseline profile (spec §2/§14, issue #22).
+#
+# Written honestly: there is no macrobenchmark module yet, so this is a
+# hand-written COLD-START profile covering the path
+# Application → MainActivity → Compose shell → library render → WebView
+# prewarm. Rules that do not resolve on a given device are simply skipped
+# by ART — this file can only ever add speed, never correctness.
+# Macrobenchmark-driven refinement is future work (green zone).
+
+HSPLapp/komorebi/KomorebiApplication;-><init>()V
+HSPLapp/komorebi/KomorebiApplication;->onCreate()V
+HSPLapp/komorebi/MainActivity;-><init>()V
+HSPLapp/komorebi/MainActivity;->onCreate(Landroid/os/Bundle;)V
+Lapp/komorebi/ui/KomorebiApp;
+Lapp/komorebi/ui/home/HomeScreen;
+Lapp/komorebi/ui/home/LibraryViewModel;
+Lapp/komorebi/ui/theme/ThemeKt;
+Lapp/komorebi/core/web/WebEngine;
+Lapp/komorebi/core/web/WebSession;
+Lapp/komorebi/core/data/db/AppDatabase;
+Lapp/komorebi/core/data/db/AppDatabase_Impl;
+Lapp/komorebi/core/data/prefs/KomorebiPrefs;
+Lapp/komorebi/core/checker/CheckerWorker;
